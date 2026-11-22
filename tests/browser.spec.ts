@@ -3,6 +3,36 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 
 const storageKey = 'tuCapacitacionCart';
+const catalogEndpoint = 'https://campus.tucapacitacion.com/api/autogestion/catalogo';
+test('preinscripción: datos del campus y enlace exacto en móvil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(catalogEndpoint, route => route.fulfill({ json: { courses: [{ id: 1107, name: 'Programación', duration: '4 meses', registrationAmount: 2000, commissions: [{ availability: 'available', slots: [{ day: 'Lunes', start: '18:00', end: '20:00' }] }] }] } }));
+  await visit(page, '/cursos/programacion/');
+  const panel = page.locator('[data-campus-course]');
+  await expect(panel).toContainText('Información actualizada');
+  await expect(panel).toContainText('Lunes 18:00 a 20:00');
+  await expect(panel).toContainText('2.000');
+  await expect(panel.getByRole('link')).toHaveAttribute('href', 'https://campus.tucapacitacion.com/?autogestion=true&origen=web&curso=1107');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: 'artifacts/enrollment-mobile.png', fullPage: true });
+});
+test('preinscripción: caída del catálogo conserva consulta y acceso al campus', async ({ page }) => {
+  await page.route(catalogEndpoint, route => route.fulfill({ status: 503, body: '{}' }));
+  await visit(page, '/cursos/programacion/');
+  await expect(page.locator('[data-enrollment-status]')).toContainText('No pudimos consultar');
+  await expect(page.locator('[data-enrollment-link]')).toHaveAttribute('href', /curso=1107/);
+  await expect(page.getByRole('link', { name: 'Consultar este curso', exact: true })).toBeVisible();
+});
+test('preinscripción: matrícula cero y curso retirado no inventan disponibilidad', async ({ page }) => {
+  await page.route(catalogEndpoint, route => route.fulfill({ json: { courses: [{ id: 1107, registrationAmount: 0, commissions: [] }] } }));
+  await visit(page, '/cursos/programacion/');
+  await expect(page.locator('[data-campus-course]')).toContainText('Sin cargo de matrícula');
+  await expect(page.locator('[data-campus-course]')).toContainText('grupo en formación');
+  await page.route(catalogEndpoint, route => route.fulfill({ json: { courses: [] } }));
+  await page.reload();
+  await expect(page.locator('[data-enrollment-link]')).toHaveText('Ver cursos disponibles');
+  await expect(page.locator('[data-enrollment-link]')).not.toHaveAttribute('href', /curso=/);
+});
 const runtimeErrors = new WeakMap<Page, string[]>();
 const whatsappMock =
   '<!doctype html><html lang="es"><head><title>WhatsApp simulado</title></head><body><p>Borrador interceptado: no se envió ningún mensaje.</p></body></html>';
@@ -316,7 +346,7 @@ test('las preguntas frecuentes se abren y cierran con teclado', async ({ page })
   const question = page
     .locator('summary')
     .filter({ hasText: '¿Cómo puedo inscribirme en un curso?' });
-  const answer = page.getByText('Elegí el curso que te interesa y consultanos por WhatsApp.', {
+  const answer = page.getByText('Elegí el curso y tocá Preinscribirme.', {
     exact: false,
   });
   await expect(answer).toBeHidden();

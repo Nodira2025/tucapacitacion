@@ -12,7 +12,7 @@ export const site = {
   youtube: 'https://www.youtube.com/@tucapacitacion',
   // Set the confirmed student campus URL independently of the employee portal.
   studentCampus: 'https://campus.tucapacitacion.com/portal',
-  employeePortal: 'http://200.58.126.154:3001/',
+  employeePortal: 'https://administradores.tucapacitacion.com/',
 };
 
 export function whatsapp(message: string): string {

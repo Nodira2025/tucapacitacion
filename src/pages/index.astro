@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import CourseCard from '../components/CourseCard.astro';
 import Faq from '../components/Faq.astro';
+import EnrollmentSteps from '../components/EnrollmentSteps.astro';
 import { courses, featuredCourses, categories } from '../data/courses';
 import { faqs } from '../data/faqs';
 import { site, whatsapp } from '../data/site';
@@ -439,6 +440,7 @@ const schema = [
         </div>
       </div>
     </section>
+    <EnrollmentSteps />
     <Faq />
     <section class="h-final">
       <div class="container">

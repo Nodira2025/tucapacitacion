@@ -7,6 +7,7 @@ import Icon from '../components/Icon.astro';
 import CampusAccess from '../components/CampusAccess.astro';
 import { site, whatsapp } from '../data/site';
 import { courses } from '../data/courses';
+import { enrollmentUrl } from '../data/enrollment';
 interface Props {
   title: string;
   description: string;
@@ -132,13 +133,10 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
             <span data-saved-count>0</span>
           </button>
           <a
-            href={whatsapp('Hola, quiero información sobre los cursos de Tu Capacitación.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-lead="header"
+            href={enrollmentUrl()}
             class="button button-small button-dark"
           >
-            Hablemos <Icon name="diagonal" size={17} />
+            Preinscribirme <Icon name="diagonal" size={17} />
           </a>
         </div>
         <details class="mobile-menu">
@@ -147,6 +145,7 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
           </summary>
           <nav aria-label="Navegación móvil">
             <a href="/cursos/">Nuestros cursos</a>
+            <a href={enrollmentUrl()}>Preinscribirme en línea</a>
             <a href="/instituto/">El instituto</a>
             <a href="/#modalidades">Cómo estudiar</a>
             <a href="/sedes/">Nuestra sede</a>
@@ -183,6 +182,7 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
           <div>
             <h2>Tu próximo paso</h2>
             <a href="/cursos/">Explorá los cursos</a>
+            <a href={enrollmentUrl()}>Preinscribite en línea</a>
             <a href="/instituto/">Conocé el instituto</a>
             <a href="/galeria/">Áreas de formación</a>
             <a href="/trabaja-con-nosotros/">Trabajá con nosotros</a>

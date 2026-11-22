@@ -2,7 +2,7 @@ export const faqs: { question: string; answer: string }[] = [
   {
     question: '¿Cómo puedo inscribirme en un curso?',
     answer:
-      'Elegí el curso que te interesa y consultanos por WhatsApp. Te orientamos sobre la disponibilidad, los requisitos y los pasos para inscribirte. La consulta desde esta web no confirma una vacante ni realiza un pago.',
+      'Elegí el curso y tocá Preinscribirme. En el campus podés seleccionar un horario, completar tus datos y pagar la matrícula cuando esté habilitada. Si no pagás ahora, la solicitud queda pendiente. Secretaría confirma la comisión y la fecha de inicio. También podés consultar por WhatsApp.',
   },
   {
     question: '¿Dónde está la sede de Tu Capacitación?',
@@ -17,12 +17,12 @@ export const faqs: { question: string; answer: string }[] = [
   {
     question: '¿Cuánto duran los cursos y cuándo comienzan?',
     answer:
-      'La duración, los días, los horarios y la fecha de inicio se confirman para cada curso. Desde su página podés solicitar el programa y consultar la próxima comisión por WhatsApp.',
+      'Cada ficha consulta la duración y los horarios publicados por el instituto. Si no hay un turno habilitado, podés proponer un horario para un grupo en formación. Se requieren al menos 10 alumnos confirmados; secretaría comunica el inicio o propone otra comisión.',
   },
   {
     question: '¿Cómo consulto los aranceles y qué incluyen?',
     answer:
-      'Solicitá los aranceles vigentes del curso por WhatsApp antes de inscribirte. Consultá por matrícula, cuotas, materiales, examen y certificación, ya que pueden tener costos separados según las condiciones de la propuesta.',
+      'La matrícula publicada se consulta directamente al sistema del instituto. Si el importe aún no está disponible, podés dejar tu preinscripción y consultar con secretaría. Cuotas, materiales, examen y certificación pueden tener costos separados; consultá qué incluye cada propuesta.',
   },
   {
     question: '¿Qué certificado puedo obtener al finalizar?',

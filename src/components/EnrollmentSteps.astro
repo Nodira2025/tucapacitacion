@@ -1,0 +1,24 @@
+---
+import { enrollmentUrl } from '../data/enrollment';
+---
+<section class="enrollment-steps section" aria-labelledby="enrollment-title">
+  <div class="container">
+    <span class="eyebrow">TU PRÓXIMO PASO, EN LÍNEA</span>
+    <h2 id="enrollment-title">Preinscribite desde donde estés.</h2>
+    <ol>
+      <li><strong>01 · Elegí</strong><span>Tu curso y el horario que te conviene.</span></li>
+      <li><strong>02 · Registrate</strong><span>Completá tus datos. La solicitud llega a secretaría.</span></li>
+      <li><strong>03 · Continuá</strong><span>Pagá la matrícula si está habilitada o dejala pendiente. Te confirmamos la comisión y el inicio.</span></li>
+    </ol>
+    <a class="button button-primary" href={enrollmentUrl()}>Comenzar mi preinscripción <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<style>
+  .enrollment-steps { background: #eff4ff; color: #11294e; }
+  h2 { margin: 1rem 0 2rem; font-size: clamp(1.8rem, 4vw, 3rem); }
+  ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0; margin: 0 0 2rem; }
+  li { display: grid; align-content: start; gap: .8rem; padding: 1.4rem; border-radius: 16px; background: white; }
+  li strong { color: #002898; font-size: 1.15rem; }
+  li span { line-height: 1.6; }
+  @media(max-width:700px) { ol { grid-template-columns: 1fr; } }
+</style>

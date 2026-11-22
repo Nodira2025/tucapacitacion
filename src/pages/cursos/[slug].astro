@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CourseCard from '../../components/CourseCard.astro';
+import CourseEnrollment from '../../components/CourseEnrollment.astro';
 import Icon from '../../components/Icon.astro';
 import { areaUrl } from '../../data/areas';
 import { courses, type Course } from '../../data/courses';
@@ -97,9 +98,10 @@ const schema = [
           <p>
             Conocé la propuesta, resolvé tus dudas y elegí tu próximo paso con toda la información.
           </p>
+          <CourseEnrollment course={course} />
           <a
             href={whatsapp(`Hola, quiero información sobre el curso ${course.name}.`)}
-            class="button button-primary"
+            class="button button-secondary"
             target="_blank"
             rel="noopener noreferrer"
             data-lead="course_inquiry"

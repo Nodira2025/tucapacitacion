@@ -1,0 +1,29 @@
+---
+import type { Course } from '../data/courses';
+import { campusCourseIds, enrollmentUrl } from '../data/enrollment';
+interface Props { course: Course }
+const { course } = Astro.props;
+---
+<div class="course-enrollment" data-campus-course={campusCourseIds[course.slug]}>
+  <p class="enrollment-status" role="status" data-enrollment-status>
+    Consultando horarios y matrícula…
+  </p>
+  <dl data-enrollment-details hidden></dl>
+  <a class="button button-primary" href={enrollmentUrl(course.slug)} data-enrollment-link>
+    Preinscribirme en este curso <span aria-hidden="true">↗</span>
+  </a>
+  <small>Elegí tu horario y completá tus datos en el campus. Podés dejar la solicitud pendiente y pagar después. Secretaría confirma la comisión y el inicio.</small>
+</div>
+<script>
+  import '../scripts/course-enrollment';
+</script>
+<style>
+  .course-enrollment { margin: 1.25rem 0; padding: 1.2rem; border: 1px solid #cbd8eb; border-radius: 16px; background: #fff; color: #142d50; }
+  .course-enrollment .enrollment-status { margin: 0 0 1rem; font-size: .9rem; line-height: 1.5; }
+  .course-enrollment dl { display: grid; gap: .7rem; margin: 0 0 1rem; }
+  .course-enrollment dl[hidden] { display: none; }
+  .course-enrollment :global(dt) { font-weight: 750; font-size: .8rem; }
+  .course-enrollment :global(dd) { margin: .2rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+  .course-enrollment .button { width: 100%; white-space: normal; text-align: center; }
+  .course-enrollment small { display: block; margin-top: .8rem; line-height: 1.5; color: #485d75; }
+</style>

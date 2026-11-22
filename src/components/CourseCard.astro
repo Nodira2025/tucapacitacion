@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import type { Course } from '../data/courses';
 import Icon from './Icon.astro';
+import { enrollmentUrl } from '../data/enrollment';
 interface Props {
   course: Course;
   save?: boolean;
@@ -52,6 +53,9 @@ const photo = images[`../assets/img/cursos/${course.image}`].default;
     <p>{course.description}</p>
     <a class="course-link" href={`/cursos/${course.slug}/`}>
       Conocer el curso <Icon name="diagonal" size={18} />
+    </a>
+    <a class="course-link" href={enrollmentUrl(course.slug)} aria-label={`Preinscribirme en ${course.name}`}>
+      Preinscribirme <Icon name="arrow" size={18} />
     </a>
   </div>
 </article>

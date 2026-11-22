@@ -770,3 +770,11 @@
     grid-template-columns: 1fr;
   }
 }
+.course-inquiry-panel > .button-secondary {
+  color: #fff;
+  border-color: #b8c9da;
+}
+.course-inquiry-panel > .button-secondary:hover {
+  color: #142d50;
+  background: #fff;
+}
