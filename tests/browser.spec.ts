@@ -452,9 +452,9 @@ test('las animaciones se pueden pausar y la elección persiste', async ({ page }
   await expect(home).toHaveAttribute('data-motion', 'paused');
   await expect
     .poll(() =>
-      page.locator('.h-brand-path').evaluate((el) => getComputedStyle(el).animationPlayState),
+      home.evaluate((el) => el.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length),
     )
-    .toBe('paused');
+    .toBe(0);
   await page.reload();
   await expect(home).toHaveAttribute('data-motion', 'paused');
   await page.getByRole('button', { name: 'Activar animaciones' }).click();
@@ -466,8 +466,8 @@ test('la preferencia de movimiento reducido detiene las animaciones', async ({ p
   await expect(page.locator('.human-home')).toHaveAttribute('data-motion', 'paused');
   await expect(page.getByRole('button', { name: 'Movimiento reducido' })).toBeDisabled();
   await expect
-    .poll(() => page.locator('.h-brand-path').evaluate((el) => getComputedStyle(el).animationName))
-    .toBe('none');
+    .poll(() => page.locator('.human-home').evaluate((el) => el.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length))
+    .toBe(0);
 });
 
 test('el contenido y los enlaces principales funcionan sin JavaScript', async ({ browser }) => {
@@ -477,9 +477,8 @@ test('el contenido y los enlaces principales funcionan sin JavaScript', async ({
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('.course-card')).toHaveCount(4);
   await expect(page.locator('.b-motion')).toBeHidden();
-  await expect
-    .poll(() => page.locator('.h-brand-path').evaluate((el) => getComputedStyle(el).animationName))
-    .toBe('none');
+  await expect(page.locator('.graduation-photo')).toHaveCount(6);
+  await expect(page.locator('.graduation-album')).toHaveAttribute('href', 'https://drive.google.com/drive/folders/1PCrBPiSXaFV5Wm9Q2u647rmjchzCE2Gi');
   await page.locator('.h-hero .h-primary').click();
   await expect(page).toHaveURL(/\/cursos\/$/);
   await expect(page.locator('.course-card')).toHaveCount(20);

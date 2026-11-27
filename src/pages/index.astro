@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import GraduationHero from '../components/GraduationHero.astro';
 import Icon from '../components/Icon.astro';
 import CourseCard from '../components/CourseCard.astro';
 import Faq from '../components/Faq.astro';
@@ -9,7 +10,6 @@ import { courses, featuredCourses, categories } from '../data/courses';
 import { faqs } from '../data/faqs';
 import { site, whatsapp } from '../data/site';
 import { areaUrl } from '../data/areas';
-import people from '../assets/learning-together.jpg';
 import beauty from '../assets/img/cursos/peluqueria.png';
 import health from '../assets/img/cursos/aux_farmacia.png';
 import technical from '../assets/img/cursos/electricidad.png';
@@ -35,78 +35,7 @@ const schema = [
   schema={schema}
 >
   <div class="human-home" data-motion="running">
-    <section class="h-hero n-hero">
-      <Image
-        class="n-hero-image"
-        src={people}
-        alt="Personas aprendiendo juntas. Fotografía ilustrativa."
-        widths={[700, 1000, 1400]}
-        sizes="(max-width:760px) 100vw, 75vw"
-        format="webp"
-        loading="eager"
-        fetchpriority="high"
-      />
-      <div class="n-hero-shade" aria-hidden="true"></div>
-      <div class="container n-hero-inner">
-        <div class="n-hero-copy">
-          <span class="n-kicker" data-intro>
-            <span></span> FORMACIÓN PROFESIONAL · SANTIAGO DEL ESTERO
-          </span>
-          <h1 data-intro>
-            Aprendé un oficio.
-            <br />
-            Abrí nuevas
-            <br />
-            <span>posibilidades.</span>
-          </h1>
-          <p data-intro>
-            Cursos en salud, belleza, tecnología y administración. <br />
-            Elegí lo que te mueve. Nosotros te ayudamos a empezar.
-          </p>
-          <div class="n-hero-actions" data-intro>
-            <a href="/cursos/" class="button h-primary">
-              Explorar los cursos <Icon name="arrow" size={20} />
-            </a>
-            <a
-              href={whatsapp('Hola, me gustaría recibir orientación sobre los cursos.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="n-advice"
-            >
-              Quiero que me orienten <Icon name="chat" size={19} />
-            </a>
-          </div>
-          <div class="n-hero-facts">
-            <span>
-              <strong>{courses.length}</strong> cursos
-            </span>
-            <span>
-              <strong>{categories.length}</strong> áreas de formación
-            </span>
-            <a href="/sedes/">
-              <Icon name="pin" size={15} /> Conocé nuestra sede
-            </a>
-          </div>
-        </div>
-        <div class="n-image-story">
-          <span>EL CAMINO SE CONSTRUYE CON OTROS.</span>
-          <strong>
-            Tus ganas.
-            <br />
-            Un nuevo comienzo.
-          </strong>
-          <small>Fotografía ilustrativa.</small>
-        </div>
-      </div>
-      <svg class="n-arrow" viewBox="0 0 150 150" fill="none" aria-hidden="true">
-        <path
-          class="h-brand-path"
-          d="m10 118 43-43 24 24 58-58M93 41h42v42"
-          stroke="currentColor"
-          stroke-width="12"
-        />
-      </svg>
-    </section>
+    <GraduationHero />
     <div class="container n-discover">
       <form
         class="n-search"

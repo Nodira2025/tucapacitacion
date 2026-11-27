@@ -1,0 +1,93 @@
+---
+import { whatsapp } from '../data/site';
+import '../styles/graduation-hero.css';
+
+const album = 'https://drive.google.com/drive/folders/1PCrBPiSXaFV5Wm9Q2u647rmjchzCE2Gi';
+const photos = Array.from({ length: 6 }, (_, index) => {
+  const number = String(index + 1).padStart(2, '0');
+  return {
+    image: `/colacion-2026/foto-${number}.webp`,
+    thumbnail: `/colacion-2026/foto-${number}-thumb.webp`,
+    label: `Fotografía ${index + 1} del acto de colación 2026`,
+  };
+});
+---
+
+<section class="h-hero graduation-hero" aria-labelledby="graduation-title">
+  <div class="container">
+    <div class="graduation-main">
+      <div class="graduation-copy">
+        <p class="graduation-kicker">TU CAPACITACIÓN · UN MOMENTO PARA CELEBRAR</p>
+        <h1 id="graduation-title">Acto de colación <span>2026</span></h1>
+        <p class="graduation-intro">
+          Celebramos lo aprendido, el esfuerzo compartido y el comienzo de una nueva etapa.
+        </p>
+        <p class="graduation-thanks">Gracias por ser parte de Tu Capacitación.</p>
+        <div class="graduation-actions">
+          <a href="/cursos/" class="button h-primary">Explorar los cursos</a>
+          <a
+            class="graduation-advice"
+            href={whatsapp('Hola, me gustaría recibir orientación sobre los cursos.')}
+            target="_blank"
+            rel="noopener noreferrer"
+          >Quiero que me orienten</a>
+        </div>
+      </div>
+      <figure class="graduation-cover">
+        <img
+          src="/colacion-2026/cover.webp"
+          alt="Acto de colación de Tu Capacitación, 2026."
+          width="1280"
+          height="853"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <figcaption>Un logro que compartimos.</figcaption>
+      </figure>
+    </div>
+
+    <div class="graduation-gallery" data-graduation-gallery>
+      <div class="graduation-gallery-heading">
+        <div>
+          <p class="graduation-gallery-eyebrow">ASÍ LO VIVIMOS</p>
+          <h2>Recuerdos de un gran día.</h2>
+        </div>
+        <div class="graduation-gallery-controls" role="group" aria-label="Controles de fotografías">
+          <output class="graduation-status" data-photo-status aria-live="polite" aria-atomic="true">6 fotografías</output>
+          <button type="button" data-photo-previous aria-label="Ver fotografías anteriores" aria-controls="graduation-photos" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+          </button>
+          <button type="button" data-photo-next aria-label="Ver fotografías siguientes" aria-controls="graduation-photos">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+      <p class="graduation-gallery-help" id="graduation-gallery-help">Deslizá para recorrer las fotos. Tocá una para verla completa.</p>
+      <div
+        id="graduation-photos"
+        class="graduation-photo-track"
+        data-photo-track
+        tabindex="0"
+        role="group"
+        aria-label="Seis fotografías del acto de colación 2026"
+        aria-describedby="graduation-gallery-help"
+      >
+        {photos.map((photo) => (
+          <a class="graduation-photo" href={photo.image} target="_blank" rel="noopener noreferrer" aria-label={`${photo.label}. Abrir en una pestaña nueva.`}>
+            <img src={photo.thumbnail} alt={photo.label} width="480" height="480" loading="lazy" decoding="async" />
+            <span>Ampliar fotografía <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 3H3v5M12 3h5v5M3 12v5h5M17 12v5h-5" /></svg></span>
+          </a>
+        ))}
+      </div>
+      <div class="graduation-gallery-footer">
+        <div class="graduation-photo-markers" aria-hidden="true">{photos.map(() => <span data-photo-marker></span>)}</div>
+        <a href={album} class="graduation-album" target="_blank" rel="noopener noreferrer">Ver álbum completo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/graduation-gallery';
+</script>
