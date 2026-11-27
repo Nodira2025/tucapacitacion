@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import CourseCard from '../../components/CourseCard.astro';
 import CourseEnrollment from '../../components/CourseEnrollment.astro';
 import Icon from '../../components/Icon.astro';
+import { campusCourseIds } from '../../data/enrollment';
 import { areaUrl } from '../../data/areas';
 import { courses, type Course } from '../../data/courses';
 import { site, whatsapp } from '../../data/site';
@@ -71,7 +72,7 @@ const schema = [
       </div>
       <div class="course-detail-visual">
         <div class="course-detail-photo">
-          <Image
+          <Image data-campus-cover={campusCourseIds[course.slug]}
             src={photo}
             alt={`Imagen ilustrativa del curso ${course.name}`}
             widths={[480, 768, 1024, 1280]}

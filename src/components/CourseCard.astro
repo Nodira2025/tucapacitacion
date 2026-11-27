@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import type { Course } from '../data/courses';
 import Icon from './Icon.astro';
-import { enrollmentUrl } from '../data/enrollment';
+import { campusCourseIds, enrollmentUrl } from '../data/enrollment';
 interface Props {
   course: Course;
   save?: boolean;
@@ -24,6 +24,7 @@ const photo = images[`../assets/img/cursos/${course.image}`].default;
   <div class="course-photo">
     <a href={`/cursos/${course.slug}/`} tabindex="-1" aria-hidden="true">
       <Image
+        data-campus-cover={campusCourseIds[course.slug]}
         src={photo}
         alt=""
         widths={[320, 480, 640]}
