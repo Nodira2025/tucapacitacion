@@ -6,6 +6,9 @@ interface Props {
 }
 const { name = 'arrow', size = 20, class: className } = Astro.props;
 const paths: Record<string, string> = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  down: 'm6 9 6 6 6-6',
+  whatsapp: 'M21.5 11.8a9.5 9.5 0 0 1-14 8.4L2 21.8l1.6-5.4a9.5 9.5 0 1 1 17.9-4.6ZM8.8 7.3c-.6-.2-1.5.8-1.5 1.9 0 2.8 4.6 7.5 7.6 7.3 1.1-.1 1.9-1 1.9-1.7l-2.6-1.4-1.1 1.1c-1.5-.6-3-2-3.6-3.5l1-1.2-1.2-2.5Z',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   diagonal: 'M6 18 18 6M6 6h12v12',
   search: 'm21 21-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',

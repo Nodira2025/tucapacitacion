@@ -103,7 +103,7 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
     <a href="#contenido" class="skip-link">
       Saltar al contenido
     </a>
-    <CampusAccess />
+    {current !== '/' && <CampusAccess />}
     <header class="site-header">
       <div class="container header-inner">
         <a href="/" class="brand" aria-label="Tu Capacitación, inicio">
@@ -127,12 +127,18 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
           <a href="/sedes/" aria-current={current === '/sedes/' ? 'page' : undefined}>
             Nuestra sede
           </a>
+          {current === '/' && <a href="#colacion">Colación 2026</a>}
         </nav>
         <div class="header-actions">
           <button class="saved-trigger" data-open-saved aria-label="Ver mis cursos guardados">
             <Icon name="heart" />
             <span data-saved-count>0</span>
           </button>
+          {current === '/' && (
+            <a class="home-campus" href={site.studentCampus} target="_blank" rel="noopener noreferrer" aria-label="Ingresar al campus">
+              <Icon name="laptop" size={19} /> Campus
+            </a>
+          )}
           <a
             href={enrollmentUrl()}
             class="button button-small button-dark"
@@ -150,6 +156,7 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
             <a href="/instituto/">El instituto</a>
             <a href="/#modalidades">Cómo estudiar</a>
             <a href="/sedes/">Nuestra sede</a>
+            {current === '/' && <a href="#colacion">Colación 2026</a>}
             <a href="/contacto/">Contacto</a>
             <a href="/#preguntas-frecuentes">Preguntas frecuentes</a>
           </nav>
@@ -240,7 +247,7 @@ const courseIndex = JSON.stringify(courses.map(({ slug, name }) => ({ slug, name
       data-lead="floating"
       aria-label="¿Te ayudamos? Consultar por WhatsApp"
     >
-      <Icon name="chat" size={24} />
+      <Icon name={current === '/' ? 'whatsapp' : 'chat'} size={26} />
       <span>¿Te ayudamos?</span>
     </a>
     <dialog id="saved-dialog" aria-labelledby="saved-title">

@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LearningHero from '../components/LearningHero.astro';
 import GraduationHero from '../components/GraduationHero.astro';
 import Icon from '../components/Icon.astro';
 import CourseCard from '../components/CourseCard.astro';
@@ -34,8 +35,8 @@ const schema = [
   description="Cursos de formación profesional en Santiago del Estero: salud, belleza, oficios, informática y administración. Explorá Tu Capacitación y consultá cómo empezar."
   schema={schema}
 >
-  <div class="human-home" data-motion="running">
-    <GraduationHero />
+  <div class="human-home" data-motion="paused">
+    <LearningHero />
     <div class="container n-discover">
       <form
         class="n-search"
@@ -44,115 +45,50 @@ const schema = [
         role="search"
         aria-label="Encontrá tu formación"
       >
-        <div class="n-search-title">
-          <span>ENCONTRÁ TU FORMACIÓN</span>
-          <strong>¿Qué querés aprender?</strong>
-        </div>
-        <div class="n-search-field">
-          <label for="home-course-query">Buscá un curso</label>
-          <div>
-            <Icon name="search" size={19} />
-            <input
-              id="home-course-query"
-              name="q"
-              type="search"
-              placeholder="Ej. farmacia, programación..."
-            />
-          </div>
-        </div>
-        <div class="n-search-area">
-          <label for="home-course-area">Área de formación</label>
+        <strong>¿Qué querés aprender?</strong>
+        <label class="n-search-field">
+          <span class="sr-only">Buscá un curso</span>
+          <Icon name="search" size={21} />
+          <input id="home-course-query" name="q" type="search" placeholder="Buscá un curso" />
+        </label>
+        <label class="n-search-area">
+          <span class="sr-only">Área de formación</span>
+          <Icon name="grid" size={20} />
           <select id="home-course-area" name="area">
             <option value="">Todas las áreas</option>
             {categories.map((category) => (
               <option value={category}>{category}</option>
             ))}
           </select>
-        </div>
+          <Icon name="down" size={18} />
+        </label>
         <button type="submit" class="button n-search-button">
-          Buscar curso <Icon name="arrow" size={18} />
+          Buscar curso <Icon name="arrow" size={19} />
         </button>
       </form>
-      <div class="n-study-strip">
-        <span>Aprendé a tu manera</span>
-        <a href="#modalidades">
-          <Icon name="people" size={19} /> Presencial
-        </a>
-        <a href="#modalidades">
-          <Icon name="laptop" size={19} /> Clases en vivo
-        </a>
-        <a href="#modalidades">
-          <Icon name="clock" size={19} /> A distancia
-        </a>
-        <small>Disponibilidad según el curso.</small>
-        <button class="b-motion" type="button" aria-pressed="false" hidden>
-          Ⅱ Pausar animaciones
-        </button>
-      </div>
     </div>
     <section class="h-courses" id="explora">
       <div class="container">
         <div class="h-section-head" data-reveal>
-          <div>
-            <span class="h-eyebrow">ENCONTRÁ TU PRÓXIMO CURSO</span>
-            <h2>
-              De tus ganas
-              <br />
-              <span>a una nueva habilidad.</span>
-            </h2>
-          </div>
-          <div>
-            <p>
-              Quizás ya lo tenés claro. Quizás todavía estás buscando.
-              <br />
-              Hay un buen lugar para empezar a descubrirlo.
-            </p>
-            <a class="h-link" href="/cursos/">
-              Explorá los {courses.length} cursos <Icon name="arrow" size={18} />
-            </a>
-          </div>
+          <h2>Cursos destacados</h2>
+          <a class="h-link" href="/cursos/">
+            Ver los {courses.length} cursos <Icon name="arrow" size={19} />
+          </a>
         </div>
-        <nav class="h-areas" aria-label="Explorar cursos por área">
-          {categories.map((category, i) => (
-            <a href={areaUrl(category)}>
-              <Icon name={['bag', 'spark', 'laptop', 'people', 'heart'][i]} size={19} />
-              {category}
-              <Icon name="diagonal" size={15} />
-            </a>
-          ))}
-        </nav>
         <div class="course-grid" data-reveal>
           {featuredCourses.map((course) => (
             <CourseCard course={course} />
           ))}
-        </div>
-        <div class="h-course-help">
-          <Icon name="heart" size={18} />
-          <span>¿Te gusta más de uno? Guardalos y elegí con calma.</span>
-          <a href="/cursos/">
-            Ver todos los cursos <Icon name="arrow" size={16} />
-          </a>
         </div>
       </div>
     </section>
     <section class="n-area-section" id="areas">
       <div class="container">
         <div class="h-section-head" data-reveal>
-          <div>
-            <span class="h-eyebrow">TODA LA OFERTA, EN UN SOLO LUGAR</span>
-            <h2>
-              Muchos caminos.
-              <br />
-              <span>Uno puede ser el tuyo.</span>
-            </h2>
-          </div>
-          <p>
-            Explorá nuestras cinco áreas de formación.
-            <br />
-            Abrí un área y conocé cada curso.
-          </p>
+          <h2>Explorá por área</h2>
+          <p>Elegí un área para ver los cursos y sus programas.</p>
         </div>
-        <div class="n-area-grid">
+        <div class="n-area-grid" data-reveal>
           {categories.map((category, i) => (
             <details class="n-area-card" name="formation-area" open={i === 0}>
               <summary>
@@ -165,12 +101,8 @@ const schema = [
                   loading="lazy"
                 />
                 <span>
-                  <small>ÁREA DE FORMACIÓN</small>
                   <strong>{category}</strong>
-                  <em>
-                    {courses.filter((course) => course.category === category).length} cursos para
-                    explorar
-                  </em>
+                  <em>{courses.filter((course) => course.category === category).length} cursos</em>
                 </span>
                 <Icon name="plus" size={24} />
               </summary>
@@ -194,41 +126,28 @@ const schema = [
     </section>
     <section class="n-institute">
       <div class="container">
-        <div class="h-section-head">
-          <div>
-            <span class="h-eyebrow">TU CAPACITACIÓN, CERCA TUYO</span>
-            <h2>
-              Un instituto.
-              <br />
-              <span>Personas que te acompañan.</span>
-            </h2>
-          </div>
+        <div class="h-section-head" data-reveal>
+          <h2>Conocé Tu Capacitación</h2>
           <a class="h-link" href="/instituto/">
-            Conocé el instituto <Icon name="arrow" size={18} />
+            El instituto <Icon name="arrow" size={18} />
           </a>
         </div>
-        <div class="n-proof-grid">
+        <div class="n-proof-grid" data-reveal>
           <a href="/sedes/">
-            <Icon name="pin" size={25} />
+            <Icon name="pin" size={26} />
             <span>
-              <strong>Una sede para encontrarnos</strong>
+              <strong>Visitá nuestra sede</strong>
               <small>
-                25 de Mayo 54, Santiago del Estero.
-                <br />
-                Conocé cómo llegar y visitanos.
+                {site.address}, {site.city}.
               </small>
             </span>
             <Icon name="diagonal" size={19} />
           </a>
           <a href={site.studentCampus} target="_blank" rel="noopener noreferrer">
-            <Icon name="laptop" size={25} />
+            <Icon name="laptop" size={26} />
             <span>
-              <strong>Tu campus, siempre a mano</strong>
-              <small>
-                ¿Ya sos alumno? Accedé al portal
-                <br />
-                para gestionar tus clases y más.
-              </small>
+              <strong>Entrá al campus</strong>
+              <small>Accedé a tus clases y materiales.</small>
             </span>
             <Icon name="diagonal" size={19} />
           </a>
@@ -237,75 +156,12 @@ const schema = [
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon name="chat" size={25} />
+            <Icon name="whatsapp" size={26} />
             <span>
-              <strong>Alguien del otro lado</strong>
-              <small>
-                Consultá horarios, requisitos y aranceles
-                <br />
-                directamente con nuestro equipo.
-              </small>
+              <strong>Escribinos por WhatsApp</strong>
+              <small>Consultá horarios, requisitos y aranceles.</small>
             </span>
             <Icon name="diagonal" size={19} />
-          </a>
-        </div>
-      </div>
-    </section>
-    <section class="h-together">
-      <div class="container h-together-grid">
-        <div class="h-together-photo" data-reveal>
-          <Image
-            src={beauty}
-            alt="Personas compartiendo una práctica de peluquería. Imagen ilustrativa."
-            widths={[400, 700]}
-            sizes="(max-width:760px) 90vw, 40vw"
-            format="webp"
-          />
-          <span>
-            Aprender haciendo.
-            <br />
-            <strong>Crecer compartiendo.</strong>
-          </span>
-          <small>Imagen ilustrativa.</small>
-        </div>
-        <div class="h-together-copy" data-reveal>
-          <span class="h-eyebrow">EL PRIMER PASO ES TUYO. EL CAMINO, JUNTOS.</span>
-          <h2>
-            No tenés que tener
-            <br />
-            todo resuelto.
-            <br />
-            <span>Para eso estamos.</span>
-          </h2>
-          <p>
-            Elegir qué estudiar es una decisión personal. Queremos que la tomes con tranquilidad,
-            conociendo tus opciones y con alguien del otro lado para escucharte.
-          </p>
-          <div class="h-promise">
-            <Icon name="chat" size={23} />
-            <div>
-              <h3>Primero, te escuchamos.</h3>
-              <p>Contanos qué te gusta y qué querés aprender.</p>
-            </div>
-          </div>
-          <div class="h-promise">
-            <Icon name="book" size={23} />
-            <div>
-              <h3>Después, despejamos tus dudas.</h3>
-              <p>
-                Modalidades, horarios, aranceles y requisitos. Todo lo que necesitás saber antes de
-                elegir.
-              </p>
-            </div>
-          </div>
-          <a
-            class="h-link"
-            href={whatsapp('Hola, quisiera orientación para elegir mi próximo curso.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-lead="home-orientation"
-          >
-            Charlá con nuestro equipo <Icon name="arrow" size={18} />
           </a>
         </div>
       </div>
@@ -313,19 +169,8 @@ const schema = [
     <section class="h-modalities" id="modalidades">
       <div class="container">
         <div class="h-section-head" data-reveal>
-          <div>
-            <span class="h-eyebrow">TU VIDA. TUS TIEMPOS. TU MANERA.</span>
-            <h2>
-              Un lugar para aprender.
-              <br />
-              <span>Más de una forma de hacerlo.</span>
-            </h2>
-          </div>
-          <p>
-            Consultá las modalidades disponibles
-            <br />
-            para el curso que te interesa.
-          </p>
+          <h2>Cómo estudiar</h2>
+          <p>Las modalidades disponibles dependen del curso.</p>
         </div>
         <div class="h-mode-grid" data-reveal>
           {[
@@ -369,30 +214,24 @@ const schema = [
         </div>
       </div>
     </section>
+    <GraduationHero />
     <EnrollmentSteps />
     <Faq />
     <section class="h-final">
       <div class="container">
         <div class="h-final-inner" data-reveal>
           <div>
-            <span class="h-eyebrow">NOS VA A ENCANTAR CONOCERTE.</span>
-            <h2>
-              Lo que viene
-              <br />
-              <span>puede empezar hoy.</span>
-            </h2>
-            <p>Traé tus ganas. El primer paso lo pensamos juntos.</p>
+            <h2>¿Necesitás ayuda para elegir?</h2>
+            <p>Contanos qué te interesa y te orientamos para encontrar tu próximo curso.</p>
             <a
               class="button h-primary"
               href={whatsapp('¡Hola! Quiero dar el primer paso y conocer los cursos.')}
               target="_blank"
               rel="noopener noreferrer"
+              data-lead="home-help"
             >
-              Hablemos de tu próximo paso <Icon name="chat" size={20} />
+              <Icon name="whatsapp" size={21} /> Hablar con el equipo
             </a>
-            <span class="h-address">
-              <Icon name="pin" size={16} /> 25 de Mayo 54 · Santiago del Estero
-            </span>
           </div>
           <div class="h-final-mark" aria-hidden="true">
             <svg viewBox="0 0 160 180" fill="none">

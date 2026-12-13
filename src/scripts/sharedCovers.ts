@@ -16,6 +16,10 @@ if(targets.length)void(async()=>{
   };
   const observer=new IntersectionObserver(entries=>{for(const entry of entries){const image=entry.target as HTMLImageElement;if(entry.isIntersecting){active.add(image);if(!indexes.has(image))show(image,0);}else active.delete(image);}});
   for(const image of targets)observer.observe(image);
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(!document.hidden)for(const image of active)show(image,(indexes.get(image)||0)+1);},7000);
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  setInterval(()=>{
+    if(document.hidden||motion.matches||document.querySelector('.human-home[data-motion="paused"]')) return;
+    for(const image of active)show(image,(indexes.get(image)||0)+1);
+  },7000);
  }catch{/* Keep the original local course photograph. */}
 })();

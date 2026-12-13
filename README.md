@@ -38,4 +38,12 @@ Los cursos guardados se conservan localmente; las consultas preparan mensajes en
 
 Publicar **el contenido de `dist/`**, nunca la raíz del repositorio. Netlify tiene configuración en `netlify.toml`; otros hosts estáticos pueden servir la misma carpeta. Configurar los redireccionamientos 301 de `public/_redirects` en el proveedor elegido. También se incluyen páginas HTML de redirección como respaldo para hosting estático. Ver [SEO y publicación](docs/SEO-Y-PUBLICACION.md).
 
-La portada muestra la fotografía del acto de colación 2026 aportada por el instituto. El carrusel reúne seis fotos reales del álbum compartido y enlaza al álbum completo; las imágenes se sirven optimizadas desde `public/colacion-2026/`. Las fotografías de cursos provienen del repositorio original y son ilustrativas. Las condiciones de inscripción se conservaron íntegramente; revisar las ambigüedades comerciales documentadas antes de actualizar la oferta.
+## Portada y movimiento
+
+La portada presenta el buscador y los cursos destacados. El enlace a [Colación 2026](https://www.tucapacitacion.com/#colacion) lleva a la foto grupal y al carrusel de seis fotos reales del instituto. Las siete imágenes se pueden ampliar y se conservan los enlaces al álbum y a los archivos de `public/colacion-2026/`.
+
+El modelo de Three.js está en `src/scripts/learning-model.ts`. Se carga por separado cuando la escena entra en pantalla y el navegador admite WebGL 2. El botón de pausa guarda la preferencia durante la sesión. Al salir de pantalla se detiene el renderizado. Con movimiento reducido, ahorro de datos, sin JavaScript o sin WebGL se muestra `public/aprendizaje-3d.webp`.
+
+Después de cambiar el modelo o las luces, iniciá `npm run dev` en el puerto 4321 y ejecutá `node scripts/render-learning-poster.mjs` en otra terminal para regenerar la vista fija desde la misma escena con Chrome. Incluí el WebP actualizado en la publicación.
+
+Las fotografías de cursos provienen del catálogo del campus y tienen imágenes ilustrativas locales de respaldo. Se conservan las condiciones de inscripción. Revisá las ambigüedades comerciales documentadas antes de actualizar la oferta.

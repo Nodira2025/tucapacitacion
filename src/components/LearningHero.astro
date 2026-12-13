@@ -1,0 +1,159 @@
+---
+import Icon from './Icon.astro';
+import { courses } from '../data/courses';
+import { whatsapp } from '../data/site';
+import '../styles/learning-hero.css';
+---
+
+<section class="h-hero" aria-labelledby="learning-title">
+  <svg class="wave-field" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="rays">
+        <stop stop-color="#3f79ff" stop-opacity=".55" />
+        <stop offset=".28" stop-color="#214cb6" stop-opacity=".22" />
+        <stop offset=".64" stop-color="#6395ff" stop-opacity=".65" />
+        <stop offset="1" stop-color="#6097ff" stop-opacity=".8" />
+      </linearGradient>
+    </defs>
+    <g stroke="url(#rays)" stroke-width=".95" fill="none">
+      {Array.from({ length: 30 }, (_, i) => (
+        <path
+          d={`M-30 ${155 + i * 7} C280 ${350 + i * 3}, 400 ${360 - i * 3}, 680 ${277 + i * 3} S1060 ${465 - i * 8}, 1320 ${245 + i * 3} S1600 ${60 + i * 7}, 1670 ${38 + i * 7}`}
+        />
+      ))}
+    </g>
+  </svg>
+  <div class="container hero-layout">
+    <div class="hero-copy">
+      <p class="hero-kicker" data-intro>
+        Formación con salida laboral
+      </p>
+      <h1 id="learning-title">
+        <span data-intro>Aprendé hoy.</span>
+        <span data-intro>
+          Crecé{' '}
+          <em>
+            mañana.
+            <svg viewBox="0 0 332 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 19C76 5 227 -4 327 13C230 5 117 8 36 20" pathLength="1" />
+            </svg>
+          </em>
+        </span>
+      </h1>
+      <p class="hero-lede" data-intro>
+        Elegí entre {courses.length} cursos y aprendé un oficio en Santiago del Estero o desde casa.
+      </p>
+      <div class="hero-actions" data-intro>
+        <a class="button h-primary" href="/cursos/">
+          Explorar cursos <Icon name="arrow" size={20} />
+        </a>
+        <a
+          class="button guide-link"
+          href={whatsapp('Hola, me gustaría recibir orientación sobre los cursos.')}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-lead="home-orientation"
+        >
+          <Icon name="whatsapp" size={21} /> Quiero orientación
+        </a>
+      </div>
+      <div class="study-options" data-intro>
+        <a href="#modalidades">
+          <Icon name="people" size={19} />
+          Presencial
+        </a>
+        <a href="#modalidades">
+          <Icon name="laptop" size={19} />
+          Clases en vivo
+        </a>
+        <a href="#modalidades">
+          <Icon name="clock" size={18} />A distancia
+        </a>
+      </div>
+    </div>
+    <div class="learning-stage">
+      <div class="learning-art" aria-hidden="true">
+        <svg class="orbit" viewBox="0 0 720 580" fill="none">
+          <defs>
+            <linearGradient id="orbit-ink" x1=".15" x2=".85" y1=".7" y2=".2">
+              <stop stop-color="#7089ff" stop-opacity=".04" />
+              <stop offset=".38" stop-color="#87bfff" stop-opacity=".95" />
+              <stop offset="1" stop-color="#7baaff" stop-opacity=".22" />
+            </linearGradient>
+            <path
+              id="sparkle"
+              d="M0 -15Q1 -1 12 0Q1 1 0 15Q-1 1 -12 0Q-1 -1 0 -15"
+              fill="#e2f5ff"
+            />
+          </defs>
+          <g stroke="url(#orbit-ink)">
+            <ellipse cx="360" cy="296" rx="339" ry="131" transform="rotate(-22 360 296)" />
+            <ellipse
+              cx="360"
+              cy="296"
+              rx="316"
+              ry="182"
+              transform="rotate(-32 360 296)"
+              opacity=".55"
+            />
+            <ellipse
+              cx="360"
+              cy="296"
+              rx="340"
+              ry="139"
+              stroke-dasharray="2 8"
+              transform="rotate(21 360 296)"
+            />
+          </g>
+          {[
+            [149, 116, 1],
+            [119, 435, 0.62],
+            [499, 55, 0.52],
+            [608, 344, 1.05],
+            [559, 446, 0.65],
+            [313, 537, 0.5],
+            [666, 222, 0.48],
+          ].map(([x, y, s], i) => (
+            <g transform={`translate(${x} ${y}) scale(${s})`}>
+              <use href="#sparkle" style={`animation-delay:${i * -0.65}s`} />
+            </g>
+          ))}
+          {Array.from({ length: 44 }, (_, i) => (
+            <circle
+              cx={((i * 433.5) % 700) + 10}
+              cy={((i * i * 137) % 472) + 55}
+              r={i % 3 === 0 ? 1.7 : 0.9}
+              fill="#aedfff"
+              opacity={0.2 + (i % 6) * 0.08}
+            />
+          ))}
+        </svg>
+        <div class="model">
+          <img
+            class="scene-poster"
+            alt=""
+            src="/aprendizaje-3d.webp"
+            width="1440"
+            height="1160"
+            fetchpriority="high"
+          />
+        </div>
+      </div>
+      <button
+        class="b-motion"
+        type="button"
+        aria-label="Pausar animaciones"
+        aria-pressed="false"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path
+            class="pause"
+            d="M6 5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1ZM14 5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1Z"
+          />
+          <path class="play" d="M6 3.5v17l14-8.5Z" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</section>

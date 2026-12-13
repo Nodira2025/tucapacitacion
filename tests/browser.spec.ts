@@ -461,10 +461,69 @@ test('las animaciones se pueden pausar y la elección persiste', async ({ page }
   await expect(home).toHaveAttribute('data-motion', 'running');
 });
 
+test('la escena 3D se mueve, se congela al pausar y vuelve a animarse', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await visit(page, '/');
+  const canvas = page.locator('.model canvas');
+  const available = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+  test.skip(!available, 'Este navegador no ofrece WebGL 2.');
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('.scene-poster')).toBeHidden();
+  await page.getByRole('button', { name: 'Pausar animaciones' }).click();
+  // Compare only the model, excluding the button hover state and the animated background.
+  const bounds = (await canvas.boundingBox())!;
+  const photo = () => page.screenshot({ clip: {
+    x: Math.round(bounds.x + bounds.width / 2 - 90),
+    y: Math.round(bounds.y + bounds.height / 2 - 90),
+    width: 180,
+    height: 180,
+  } });
+  const still = await photo();
+  await page.mouse.move(1250, 240);
+  expect((await photo()).equals(still)).toBe(true);
+  await page.getByRole('button', { name: 'Activar animaciones' }).click();
+  await expect.poll(async () => (await photo()).equals(still)).toBe(false);
+});
+
+test('el contacto flotante deja accesibles la pausa y el menú apaisado', async ({ page }) => {
+  await page.setViewportSize({width:390, height:740});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await visit(page, '/');
+  await page.getByRole('button', { name: 'Pausar animaciones' }).click();
+  await expect(page.locator('.human-home')).toHaveAttribute('data-motion','paused');
+  await page.setViewportSize({width:844, height:390});
+  await page.locator('.mobile-menu summary').click();
+  await page.locator('.mobile-menu a[href="/#preguntas-frecuentes"]').click();
+  await expect(page).toHaveURL(/#preguntas-frecuentes$/);
+});
+
+test('sin WebGL queda el render estático y se puede acceder al campus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, options: unknown) {
+        return type === 'webgl2' ? null : Reflect.apply(getContext, this, [type, options]);
+      },
+    });
+  });
+  await visit(page, '/');
+  const poster = page.locator('.scene-poster');
+  await poster.evaluate((img: HTMLImageElement) => img.decode());
+  await expect(poster).toBeVisible();
+  await expect(page.locator('.model canvas')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ingresar al campus' })).toHaveAttribute(
+    'href',
+    'https://campus.tucapacitacion.com/portal',
+  );
+});
+
 test('la preferencia de movimiento reducido detiene las animaciones', async ({ page }) => {
   await visit(page, '/');
   await expect(page.locator('.human-home')).toHaveAttribute('data-motion', 'paused');
   await expect(page.getByRole('button', { name: 'Movimiento reducido' })).toBeDisabled();
+  await expect(page.locator('.model canvas')).toHaveCount(0);
+  await expect(page.locator('.scene-poster')).toBeVisible();
   await expect
     .poll(() => page.locator('.human-home').evaluate((el) => el.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length))
     .toBe(0);
