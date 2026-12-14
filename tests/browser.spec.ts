@@ -25,10 +25,26 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   await expect(page.locator('#log')).toContainText('Lunes 17:00 a 19:00');
   await expect(page.locator('#log')).toContainText('seleccioná «Virtual»');
   await page.locator('#close-chat').click();
-  for (const name of ['Aula 1','Aula 2','Aula 3','Aula 4','Baño','Secretaría']) {
+  for (const [name, activity] of [
+    ['Aula 1', 'Clases teóricas'],
+    ['Aula 2', 'Informática'],
+    ['Aula 3', 'Taller técnico'],
+    ['Aula 4', 'Barbería y peluquería'],
+    ['Baño', ''],
+    ['Secretaría', ''],
+  ]) {
     await page.locator('nav').getByRole('button', {name,exact:true}).click();
     await expect(page.locator('#where')).toHaveText(name);
+    await expect(page.locator('#activity')).toHaveText(activity);
   }
+  await page.locator('#plan-btn').click();
+  const hall = await page.locator('#plan [data-room="6"]').boundingBox();
+  for (let i = 1; i <= 5; i++) {
+    const room = await page.locator('#plan [data-room="' + i + '"]').boundingBox();
+    expect(room!.x).toBeGreaterThan(hall!.x + hall!.width);
+  }
+  await page.locator('#plan [data-room="6"]').click();
+  await expect(page.locator('#where')).toHaveText('Pasillo');
   await page.locator('#plan-btn').click();
   await page.locator('#plan').getByRole('button',{name:'Aula 3'}).click();
   await expect(page.locator('#where')).toHaveText('Aula 3');

@@ -27,6 +27,9 @@ function locate(i: number) {
   if (current === i) return;
   current = i;
   document.getElementById('where')!.textContent = places[i].name;
+  const activity = document.getElementById('activity')!;
+  activity.textContent = places[i].title;
+  activity.hidden = !places[i].title;
   rooms.forEach((btn) => {
     if (Number(btn.dataset.room) === i) btn.setAttribute('aria-current', 'location');
     else btn.removeAttribute('aria-current');
@@ -34,7 +37,9 @@ function locate(i: number) {
 }
 function slide(index: number) {
   locate(index);
-  still.alt = 'Vista ilustrativa del local. ' + places[index].name;
+  still.alt =
+    'Vista ilustrativa del local. ' +
+    [places[index].name, places[index].title].filter(Boolean).join(' — ');
   still.src = '/visita-3d/sala-' + index + '.webp';
 }
 function fallback() {

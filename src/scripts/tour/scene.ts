@@ -11,11 +11,11 @@ export async function startTour(
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   const scene = new Scene();
   const camera = new PerspectiveCamera(61, 1, 0.04, 45);
-  const { obstacles, posters } = await buildInstitute(scene);
+  const { obstacles, posters, interiors } = await buildInstitute(scene);
   // Portrait visitors start looking toward the desk instead of a cropped logo.
   function viewpoint(target: (typeof places)[number]) {
     if (target === places[0] && canvas.clientWidth / canvas.clientHeight < 0.82)
-      return { ...target, x: 1.43, z: 6.08, yaw: 0.49, pitch: -0.13 };
+      return { ...target, x: 0.79, z: 4.47, yaw: -0.275, pitch: -0.12 };
     return target;
   }
   const navigation = navigate(canvas, camera, obstacles, viewpoint(places[0]), (ray) => {
@@ -39,6 +39,11 @@ export async function startTour(
   function render() {
     const current = roomAt(camera.position.x, camera.position.z);
     locate(current);
+    // A solid partition separates the classroom interiors. Only the hallway
+    // needs all four once the visitor has left reception.
+    interiors.forEach((group, i) => {
+      group.visible = current === 6 || (current === 0 && i === 0) || current === i + 1;
+    });
     renderer.render(scene, camera);
     posters.forEach((poster, i) => {
       const btn = buttons[i];
@@ -72,7 +77,7 @@ export async function startTour(
       camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
       camera.fov = Math.min(
         91,
-        Math.max(54, (2 * Math.atan(1.11 / camera.aspect) * 180) / Math.PI),
+        Math.max(54, (2 * Math.atan(1.2 / camera.aspect) * 180) / Math.PI),
       );
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));

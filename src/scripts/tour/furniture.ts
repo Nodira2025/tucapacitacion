@@ -285,7 +285,7 @@ export function createFurniture() {
     box(lid, silver, 0.043, 0.012, 0.001, 0, 0.105, -0.005);
   }
 
-  function studentDesk() {
+  function studentDesk(withComputers = true) {
     const g = new Group();
     shade(g, 2.06, 1.03);
     box(g, graphite, 1.65, 0.029, 0.62, 0, 0.7355, 0);
@@ -303,6 +303,23 @@ export function createFurniture() {
       box(g, black, 1.53, 0.053, 0.032, 0, 0.68, 0.254 * s);
     }
     box(g, black, 1.53, 0.032, 0.03, 0, 0.19, -0.254);
+    if (!withComputers) {
+      for (const sign of signs) {
+        const x = sign * 0.41,
+          z = sign * 0.055;
+        box(g, sign > 0 ? blue : red, 0.251, 0.013, 0.327, x, 0.757, z);
+        box(g, white, 0.236, 0.011, 0.315, x, 0.768, z);
+        flat(g, print.paper, 0.226, 0.301, x, 0.774, z);
+        rod(
+          g,
+          sign > 0 ? red : blue,
+          0.006,
+          [x + 0.085, 0.784, z + 0.115],
+          [x + 0.026, 0.784, z - 0.027],
+        );
+      }
+      return g;
+    }
     laptop(g, -0.414, 0.023, 0.02, 0);
     laptop(g, 0.414, 0.003, -0.047, 1);
     return g;
@@ -340,7 +357,7 @@ export function createFurniture() {
     box(g, mat, width - 0.14, 0.39, 0.026, 0, 0.521, -depth / 2 + 0.076);
     return g;
   }
-  function teacherDesk() {
+  function teacherDesk(withComputer = true) {
     const g = officeDesk(1.4, 0.65, graphite);
     // Drawer fronts and inset pulls.
     box(g, black, 0.345, 0.425, 0.522, -0.455, 0.501, -0.006);
@@ -348,18 +365,25 @@ export function createFurniture() {
       box(g, graphite, 0.34, 0.136, 0.017, -0.455, 0.641 - i * 0.142, 0.263);
       box(g, silver, 0.118, 0.01, 0.016, -0.455, 0.66 - i * 0.142, 0.276);
     }
-    shade(g, 0.42, 0.34, 0, -0.143, 0.751);
-    box(g, black, 0.245, 0.017, 0.155, 0, 0.759, -0.143);
-    box(g, graphite, 0.06, 0.24, 0.044, 0, 0.872, -0.17);
-    box(g, black, 0.498, 0.298, 0.027, 0, 1.006, -0.136);
-    mesh(g, print.screens[2], print.material, 0, 1.011, -0.121).scale.set(0.476, 0.268, 1);
-    box(g, black, 0.409, 0.016, 0.133, 0, 0.759, 0.119);
-    const keys = print.keyboard.clone();
-    const uv = keys.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) if (uv.getY(i) < 0.5) uv.setY(i, 1 - 470 / 1024);
-    flat(g, keys, 0.405, 0.13, 0, 0.768, 0.119);
-    box(g, black, 0.166, 0.002, 0.182, 0.314, 0.751, 0.114);
-    mesh(g, oval, graphite, 0.311, 0.759, 0.12).scale.set(0.035, 0.021, 0.056);
+    if (withComputer) {
+      shade(g, 0.42, 0.34, 0, -0.143, 0.751);
+      box(g, black, 0.245, 0.017, 0.155, 0, 0.759, -0.143);
+      box(g, graphite, 0.06, 0.24, 0.044, 0, 0.872, -0.17);
+      box(g, black, 0.498, 0.298, 0.027, 0, 1.006, -0.136);
+      mesh(g, print.screens[2], print.material, 0, 1.011, -0.121).scale.set(0.476, 0.268, 1);
+      box(g, black, 0.409, 0.016, 0.133, 0, 0.759, 0.119);
+      const keys = print.keyboard.clone();
+      const uv = keys.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) if (uv.getY(i) < 0.5) uv.setY(i, 1 - 470 / 1024);
+      flat(g, keys, 0.405, 0.13, 0, 0.768, 0.119);
+      box(g, black, 0.166, 0.002, 0.182, 0.314, 0.751, 0.114);
+      mesh(g, oval, graphite, 0.311, 0.759, 0.12).scale.set(0.035, 0.021, 0.056);
+    } else {
+      for (let i = 0; i < 3; i++) {
+        box(g, i === 1 ? red : blue, 0.226, 0.032, 0.31, 0.095, 0.767 + i * 0.035, -0.02);
+        box(g, white, 0.219, 0.023, 0.305, 0.101, 0.768 + i * 0.035, -0.02);
+      }
+    }
     stationery(g, 0.484, -0.186);
     box(g, blue, 0.22, 0.014, 0.302, -0.447, 0.757, 0.051);
     flat(g, print.paper, 0.21, 0.29, -0.447, 0.765, 0.051);
@@ -543,6 +567,8 @@ export function createFurniture() {
   }
   return {
     studentDesk: repeated(studentDesk),
+    studyTable: repeated(() => studentDesk(false)),
+    teachingTable: repeated(() => teacherDesk(false)),
     teacherDesk: repeated(teacherDesk),
     receptionDesk: repeated(receptionDesk),
     blackChair: repeated(blackChair),

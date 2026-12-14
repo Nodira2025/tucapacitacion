@@ -77,6 +77,7 @@ const schema = {
         <strong id="where" aria-live="polite">
           Secretaría
         </strong>
+        <span id="activity" hidden></span>
       </div>
       <p id="hint" hidden>
         Arrastrá para mirar y tocá el piso para caminar
@@ -90,7 +91,9 @@ const schema = {
       </div>
       <nav aria-label="Ir a un ambiente">
         {places.slice(0, 6).map((place, index) => (
-          <button data-room={index}>{place.name}</button>
+          <button data-room={index} title={place.title || undefined}>
+            {place.name}
+          </button>
         ))}
       </nav>
       <button id="ask" aria-controls="seller" aria-expanded="false">
@@ -160,10 +163,13 @@ const schema = {
           <Icon name="close" />
         </button>
       </form>
-      <p>Elegí un ambiente para ir hasta allí.</p>
+      <p>Desde secretaría, seguí el pasillo. Todas las puertas están a tu derecha.</p>
       <div class="floorplan">
-        {[5, 3, 6, 4, 1, 2, 0].map((i) => (
-          <button data-room={i}>{places[i].name}</button>
+        {[6, 5, 4, 3, 2, 1, 0].map((i) => (
+          <button data-room={i} aria-label={places[i].name}>
+            {places[i].name}
+            {places[i].title && <span>{places[i].title}</span>}
+          </button>
         ))}
       </div>
       <p>Entrada por secretaría · Distribución ilustrativa</p>

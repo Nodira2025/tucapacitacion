@@ -1,11 +1,22 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFurniture } from './furniture';
+import { createSalon } from './salon';
+import { createWorkshop } from './workshop';
+import {
+  hall,
+  depth,
+  center,
+  receptionDepth,
+  rooms,
+  bathroomBack,
+  corridorEnd,
+  places,
+} from './places';
 import type { Barrier } from './navigation';
 
 const PI = Math.PI;
 const frame = '#26324a',
-  navy = '#0c2c75',
   white = '#fcfaf4';
 type Brush = CanvasRenderingContext2D;
 function paint(width: number, height: number, draw: (ctx: Brush) => void) {
@@ -53,7 +64,7 @@ function shade(width: number, height: number) {
     c.fillRect(0, 0, width, height);
   });
 }
-function tiles() {
+function tiles(width: number, length: number) {
   let seed = 41;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const texture = paint(1024, 1024, (c) => {
@@ -78,7 +89,7 @@ function tiles() {
       }
   });
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.repeat.set(14.8 / 1.8, 23.1 / 1.8);
+  texture.repeat.set(width / 1.8, length / 1.8);
   return new T.MeshPhongMaterial({ map: texture, shininess: 35, specular: 0x292621 });
 }
 
@@ -122,7 +133,7 @@ export async function buildInstitute(scene: T.Scene) {
   const wallPaint = new T.MeshLambertMaterial({ map: shade(512, 256) });
   const boxShape = new T.BoxGeometry(),
     panelShape = new T.PlaneGeometry();
-  const height = 3.22;
+  const height = 3;
   let room = new T.Group();
   function barrier(x: number, z: number, w: number, d: number) {
     obstacles.push({ x, z, w, d });
@@ -163,15 +174,6 @@ export async function buildInstitute(scene: T.Scene) {
     batch(room);
     scene.add(room);
     room = new T.Group();
-  }
-  function opening(x: number, z: number, width: number, alongZ = false) {
-    const angle = alongZ ? PI / 2 : 0;
-    box(x, 2.8, z, width + 0.08, 0.84, 0.16, '#eeefe9', angle);
-    for (const sign of [-1, 1]) {
-      const a = (width / 2) * sign;
-      box(x + (alongZ ? 0 : a), 1.2, z + (alongZ ? a : 0), 0.078, 2.4, 0.215, navy, angle);
-    }
-    box(x, 2.39, z, width + 0.08, 0.095, 0.215, navy, angle);
   }
   const glow = new T.MeshBasicMaterial({ color: 0xfffef6 });
   const lampHalo = new T.MeshBasicMaterial({
@@ -235,143 +237,128 @@ export async function buildInstitute(scene: T.Scene) {
       for (const obj of room.children.slice(n)) {
         obj.rotateY(PI / 2);
         const { x, z } = obj.position;
-        obj.position.set(z, obj.position.y, 6.41 - x);
+        obj.position.set(z + depth / 2, obj.position.y, receptionDepth - 0.129 - x);
       }
   }
-  // Tapered planter with arching leaves in different shades.
-  function plant(x: number, z: number, size = 1) {
-    const pot = new T.Mesh(new T.CylinderGeometry(0.26, 0.192, 0.56, 24), material('#e1ded6'));
-    pot.scale.setScalar(size);
-    put(pot, x, z, 0, 0.281 * size);
-    const soil = new T.Mesh(new T.CylinderGeometry(0.245, 0.245, 0.024, 24), material('#432e20'));
-    soil.scale.setScalar(size);
-    put(soil, x, z, 0, 0.558 * size);
-    for (let i = 0; i < 24; i++) {
-      const a = i * 2.4,
-        spread = 0.23 + (i % 6) * 0.061;
-      const g = new T.PlaneGeometry(1, 1, 2, 9),
-        p = g.getAttribute('position');
-      for (let j = 0; j < p.count; j++) {
-        const t = p.getY(j) + 0.5,
-          u = p.getX(j);
-        p.setXYZ(
-          j,
-          u * 0.19 * Math.sin(PI * t) ** 0.68,
-          0.55 + (1.52 - spread) * t - 0.44 * t * t * t,
-          spread * t * t + Math.abs(u) * 0.05,
-        );
-      }
-      g.computeVertexNormals();
-      const mat = material(['#29633b', '#427b3c', '#244d2d', '#75a34b'][i % 4]);
-      mat.side = T.DoubleSide;
-      const leaf = new T.Mesh(g, mat);
-      leaf.scale.setScalar(size);
-      put(leaf, x, z, a);
-    }
-    footprint(x, z, 0.95 * size, 0.95 * size);
-    barrier(x, z, 0.46 * size, 0.46 * size);
-  }
-  const floor = plane(0, 0, -4.95, 14.8, 23.1, tiles());
+  // One compact reception area across the front of the building.
+  const outside = hall + depth;
+  const midZ = (receptionDepth + corridorEnd) / 2;
+  const length = receptionDepth - corridorEnd;
+  const span = outside + hall;
+  const floor = plane(depth / 2, 0, midZ, span, length, tiles(span, length));
   floor.rotation.x = -PI / 2;
-  box(0, height + 0.05, -4.95, 14.8, 0.1, 23.1, '#fffefb');
+  box(depth / 2, height + 0.05, midZ, span, 0.1, length, '#fffefb');
   const hemi = new T.HemisphereLight(0xfffdf9, 0xe2e2ee, 2.12);
   const sun = new T.DirectionalLight(0xfff6e4, 1.48);
   sun.position.set(-3, 6, 4);
   const fill = new T.DirectionalLight(0xe8f4ff, 0.55);
   fill.position.set(5, 1, -2);
   scene.add(hemi, sun, fill);
+  wall(-hall, midZ, 0.14, length);
+  wall(depth / 2, receptionDepth, span, 0.14);
+  wall(outside, receptionDepth / 2, 0.14, receptionDepth);
+  wall(center, 0, depth, 0.14);
+  wall(0, corridorEnd, hall * 2, 0.14);
   finish();
 
-  // Entrance and visitors' reception.
-  wall(0, 6.53, 9.26, 0.14);
-  for (const side of [-1, 1]) {
-    wall(side * 4.6, 3.3, 0.14, 6.6);
-    wall(side * 4.29, 0, 6.1, 0.15);
-  }
-  opening(0, 0, 2.5);
-  plane(0, 2.75, 0.094, 1.64, 0.35, label('AULAS   ↑', white, navy, 4.7));
-  plane(0, 2.75, -0.094, 1.89, 0.35, label('SECRETARÍA', white, navy, 5.4), PI);
-  windowAt(4.48, 3.81, -1);
-  windowAt(-4.48, 4.06, 1);
-  windowAt(0, 0, 1, true);
-  for (const side of [-1, 1]) {
-    lamp(side * 2.19, 1.67);
-    lamp(side * 2.19, 4.85);
-  }
-  box(-2.95, 1.58, 0.1, 3.1, 3.15, 0.04, '#906444');
-  for (let i = 0; i < 29; i++)
-    box(
-      -4.448 + i * 0.107,
-      1.58,
-      0.151,
-      0.072,
-      3.12,
-      0.077,
-      ['#d19c68', '#edbc8d', '#dca675'][i % 3],
-    );
-  box(-2.95, 1.97, 0.215, 2.65, 1.11, 0.09, white);
+  const doorPaint = '#e1dfd8';
   const logo = brand.clone();
   logo.transparent = true;
-  plane(-2.95, 1.97, 0.265, 2.32, 0.75, logo);
-  plane(-2.95, 1.19, 0.199, 1.72, 0.26, label('SECRETARÍA', white, navy, 6.6));
-  put(furniture.receptionDesk(), -2.39, 2.24, PI);
-  put(furniture.eamesChair(), -2.37, 1.49);
-  barrier(-2.39, 1.94, 1.64, 1.34);
-  put(furniture.eamesChair(), -1.95, 3.08, PI + 0.46);
-  barrier(-1.95, 3.08, 0.54, 0.54);
-  put(furniture.receptionDesk(), -3.26, 4.07, -PI / 2);
-  put(furniture.eamesChair(), -4, 4.07, PI / 2);
-  barrier(-3.57, 4.07, 1.37, 1.64);
-  plant(-4, 0.89, 1.15);
-  plant(-1.16, 2.06, 0.89);
-  for (let i = 0; i < 4; i++) put(furniture.waitingChair(), 4.06, 2.26 + i * 0.78, -PI / 2);
-  barrier(4.06, 3.43, 0.64, 3.07);
-  plant(4, 5.68, 1.12);
+  box(0, 2.66, 0, hall * 2, 0.68, 0.14, '#f6f5f1');
+  plane(0, 2.6, 0.075, 0.94, 0.24, label('AULAS   ↑', frame, white, 4));
+  plane(0, 2.6, -0.075, 1.07, 0.23, label('SECRETARÍA', frame, white, 4.6), PI);
+  windowAt(-hall + 0.12, 2.75, 1);
+  windowAt(0, 0, 1, true);
+  lamp(1.23, 1.39);
+  lamp(3.72, 1.39);
+  lamp(2.22, 3.83);
+  // Vinyl logo on a plain painted wall.
+  plane(1.96, 2.025, 0.076, 2.23, 0.724, logo);
+  plane(1.96, 1.385, 0.076, 1.26, 0.195, label('SECRETARÍA', frame, white, 6.5));
+  put(furniture.receptionDesk(), 1.92, 1.41, PI);
+  put(furniture.eamesChair(), 1.92, 0.68);
+  barrier(1.92, 1.08, 1.64, 1.4);
+  put(furniture.eamesChair(), 2.29, 2.22, PI + 0.34);
+  barrier(2.29, 2.22, 0.54, 0.54);
+  put(furniture.receptionDesk(), 4.04, 3.41, PI / 2);
+  put(furniture.eamesChair(), 4.77, 3.41, -PI / 2);
+  barrier(4.37, 3.41, 1.41, 1.65);
+  for (let i = 0; i < 4; i++) put(furniture.waitingChair(), -0.22, 1.31 + i * 0.78, PI / 2);
+  barrier(-0.22, 2.48, 0.64, 3.02);
   for (const [i, art] of [inPerson, virtual].entries()) {
-    const x = 1.95 + i * 1.19,
-      z = 0.99 + i * 0.36,
-      a = -0.21 - i * 0.17;
-    const w = 0.985,
+    const x = 3.52 + i * 1.035,
+      z = 0.56 + i * 0.36,
+      a = -0.26 - i * 0.19;
+    const w = 0.908,
       h = (w * 190) / 90;
-    box(x, 1.174, z, w, h, 0.044, frame, a);
-    const poster = plane(x + Math.sin(a) * 0.026, 1.174, z + Math.cos(a) * 0.026, w, h, art, a);
+    box(x, 0.17 + h / 2, z, w, h, 0.044, frame, a);
+    const poster = plane(
+      x + Math.sin(a) * 0.026,
+      0.17 + h / 2,
+      z + Math.cos(a) * 0.026,
+      w,
+      h,
+      art,
+      a,
+    );
     poster.userData.prompt = i ? 'Cursos virtuales' : 'Cursos presenciales';
     scene.add(poster);
     posters.push(poster);
-    box(x, 1.18 + h / 2, z, w + 0.034, 0.031, 0.067, '#b4b4b4', a);
-    box(x, 0.092, z, w + 0.06, 0.152, 0.149, '#a0a3a9', a);
+    box(x, 0.17 + h, z, w + 0.034, 0.031, 0.067, '#b4b4b4', a);
+    box(x, 0.094, z, w + 0.06, 0.152, 0.149, '#a0a3a9', a);
     box(x, 0.019, z, 0.55, 0.039, 0.4, '#81858b', a);
     footprint(x, z, 1.63, 0.93);
-    barrier(x, z, 1, 0.53);
+    barrier(x, z, 1, 0.59);
   }
   finish();
 
-  // Hallway and doors, with clearance to walk between rows of desks.
-  for (const side of [-1, 1]) {
-    wall(7.33 * side, -7, 0.14, 14);
-    for (const back of [0, -7]) {
-      wall(4.29 * side, back - 7, 6.1, 0.15);
-      wall(1.25 * side, back - 0.21, 0.15, 0.42);
-      wall(1.25 * side, back - 4.41, 0.15, 5.18);
-      opening(1.25 * side, back - 1.12, 1.4, true);
-      const number = 1 + (side === 1 ? 1 : 0) + (back === 0 ? 0 : 2);
-      const plaque = label('AULA ' + number, white, navy, 3.6);
-      plane(1.15 * side, 2.72, back - 1.12, 1.18, 0.33, plaque, (-side * PI) / 2);
-      plane(1.35 * side, 2.72, back - 1.12, 1.18, 0.33, plaque, (side * PI) / 2);
-      box(side * 0.93, 2.26, back - 1.94, 0.65, 0.47, 0.07, navy);
-      plane(side * 0.93, 2.26, back - 1.9, 0.59, 0.42, label(String(number), white, navy, 1.4));
+  // All openings are in the right wall of the same narrow corridor.
+  function doorway(index: number, back: number, size: number) {
+    const edge = 0.315,
+      aperture = 1.11;
+    const z = back - edge - aperture / 2;
+    wall(hall, back - edge / 2, 0.14, edge);
+    const rest = size - edge - aperture;
+    wall(hall, back - size + rest / 2, 0.14, rest);
+    box(hall, 2.62, z, 0.14, 0.76, aperture + 0.004, '#f6f5f1');
+    for (const sign of [-1, 1])
+      box(hall, 1.12, z + (sign * aperture) / 2, 0.175, 2.24, 0.045, doorPaint);
+    box(hall, 2.24, z, 0.175, 0.058, aperture + 0.045, doorPaint);
+    const name = places[index].name.toUpperCase();
+    plane(hall - 0.074, 2.51, z, 1.02, 0.245, label(name, frame, white, 4.16), -PI / 2);
+    const badge = index === 5 ? 'BAÑO' : String(index);
+    box(hall - 0.239, 2.05, z - 0.644, 0.36, 0.29, 0.035, doorPaint);
+    for (const sign of [-1, 1]) {
       plane(
-        side * 0.93,
-        2.26,
-        back - 1.98,
-        0.59,
-        0.42,
-        label(String(number), white, navy, 1.4),
-        PI,
+        hall - 0.239,
+        2.05,
+        z - 0.644 + sign * 0.019,
+        0.354,
+        0.284,
+        label(badge, frame, white, 1.24),
+        sign === 1 ? 0 : PI,
       );
-      lamp(0, back + (side === 1 ? -2 : -5.41));
     }
+    if (index !== 5) {
+      plane(
+        hall - 0.076,
+        1.56,
+        z - 1.47,
+        1.25,
+        0.232,
+        label(places[index].title, frame, white, 5.4),
+        -PI / 2,
+      );
+    }
+    lamp(0, back - size * 0.49);
   }
+  for (let i = 0; i < rooms.length; i++) {
+    const back = -i * depth;
+    doorway(i + 1, back, depth);
+    wall(outside, back - depth / 2, 0.14, depth);
+    wall(center, back - depth, depth, 0.14);
+  }
+  doorway(5, bathroomBack, bathroomBack - corridorEnd);
   finish();
 
   const tv = screen(
@@ -399,29 +386,39 @@ export async function buildInstitute(scene: T.Scene) {
     }),
   );
   const silver = '#9da4ae';
-  for (const [i, side] of [-1, 1, -1, 1].entries()) {
-    const back = i < 2 ? 0 : -7,
-      cx = side * 4.29,
-      front = back - 6.84;
-    for (const off of [-1.36, 1.36]) {
-      for (const z of [-2.5, -3.78, -5.06]) {
-        const x = cx + off;
-        put(furniture.studentDesk(), x, back + z);
-        for (const u of [-0.414, 0.414]) put(furniture.blackChair(), x + u, back + z + 0.53, PI);
-        barrier(x, back + z + 0.238, 1.67, 1.13);
-        footprint(x, back + z + 0.19, 3.14, 1.98);
-      }
-      lamp(cx + off, back - 2.28);
-      lamp(cx + off, back - 5.38);
+
+  const interiors: T.Group[] = [];
+  for (const [i, { kind }] of rooms.entries()) {
+    const back = -i * depth,
+      cx = center,
+      front = back - depth + 0.145;
+    lamp(cx - 1.03, back - 2.25);
+    lamp(cx + 1.03, back - 2.25);
+    if (kind === 'salon' || kind === 'workshop') {
+      const interior = kind === 'salon' ? createSalon() : createWorkshop();
+      put(interior.group, cx, back);
+      for (const { x, z, w, d } of interior.obstacles) barrier(cx + x, back + z, w, d);
+      interiors.push(room);
+      finish();
+      continue;
     }
-    windowAt(side * 7.21, back - 2, -side);
-    windowAt(side * 7.21, back - 5.15, -side);
-    put(furniture.teacherDesk(), cx - 1.74, back - 6.07, PI);
-    put(furniture.blackChair(), cx - 1.74, back - 6.63);
-    barrier(cx - 1.74, back - 6.27, 1.48, 1.12);
-    box(cx - 1.71, 1.79, front, 1.57, 0.926, 0.124, '#14171f');
-    plane(cx - 1.71, 1.79, front + 0.064, 1.496, 0.842, tv);
-    put(furniture.wallFan(), cx - 1.71, front, 0, 2.73);
+    const computer = kind === 'computer';
+    for (const off of [-1.2, 1.2]) {
+      for (const z of [-1.94, -3.055]) {
+        const x = cx + off;
+        put(computer ? furniture.studentDesk() : furniture.studyTable(), x, back + z);
+        for (const u of [-0.414, 0.414]) put(furniture.blackChair(), x + u, back + z + 0.51, PI);
+        barrier(x, back + z + 0.24, 1.67, 1.115);
+        footprint(x, back + z + 0.19, 2.72, 1.73);
+      }
+    }
+    windowAt(outside - 0.118, back - 2.2, -1);
+    put(computer ? furniture.teacherDesk() : furniture.teachingTable(), cx - 1.24, back - 3.78, PI);
+    put(furniture.blackChair(), cx - 1.24, back - 4.16);
+    barrier(cx - 1.24, back - 3.94, 1.48, 0.97);
+    box(cx - 1.33, 1.72, front, 1.28, 0.76, 0.124, '#14171f');
+    plane(cx - 1.33, 1.72, front + 0.064, 1.227, 0.69, tv);
+    put(furniture.wallFan(), cx - 1.33, front, 0, 2.545);
     const board = screen(
       paint(1280, 580, (c) => {
         const grad = c.createLinearGradient(300, 0, 600, 580);
@@ -437,7 +434,10 @@ export async function buildInstitute(scene: T.Scene) {
         c.fillRect(68, 148, 632, 4);
         c.font = 'italic 41px cursive';
         c.fillStyle = '#4c5a64';
-        ['01   Presentación', '02   Práctica en equipo', '03   Consultas'].forEach((t, j) =>
+        (computer
+          ? ['01   Archivos y carpetas', '02   Documentos', '03   Planillas de cálculo']
+          : ['01   Presentación', '02   Práctica en equipo', '03   Consultas']
+        ).forEach((t, j) =>
           c.fillText(t, 98, 252 + j * 93),
         );
         c.lineWidth = 6;
@@ -460,24 +460,22 @@ export async function buildInstitute(scene: T.Scene) {
         }
       }),
     );
-    box(cx + 0.96, 1.72, front, 2.92, 1.36, 0.075, silver);
-    plane(cx + 0.96, 1.72, front + 0.039, 2.862, 1.298, board);
-    box(cx + 0.96, 1.04, front + 0.063, 2.9, 0.026, 0.1, silver);
-    box(cx + 1.98, 1.085, front + 0.076, 0.169, 0.055, 0.058, frame);
-    box(cx + 0.42, 1.071, front + 0.07, 0.146, 0.024, 0.025, '#344bab');
+    box(cx + 0.715, 1.69, front, 2.5, 1.156, 0.075, silver);
+    plane(cx + 0.715, 1.69, front + 0.039, 2.45, 1.11, board);
+    box(cx + 0.715, 1.115, front + 0.063, 2.46, 0.026, 0.1, silver);
+    box(cx + 1.6, 1.153, front + 0.076, 0.169, 0.055, 0.058, frame);
+    box(cx + 0.42, 1.144, front + 0.07, 0.146, 0.024, 0.025, '#344bab');
     plane(cx, 1.78, back - 0.086, 1.44, 0.47, logo, PI);
+    interiors.push(room);
     finish();
   }
 
-  // Restroom with a hand basin and WC.
-  for (const side of [-1, 1]) {
-    wall(0.972 * side, -14, 0.557, 0.15);
-    wall(1.25 * side, -15.25, 0.15, 2.5);
-  }
-  wall(0, -16.42, 2.53, 0.16);
-  opening(0, -14, 1.39);
-  lamp(0, -15.21);
-  plane(0, 2.74, -13.91, 1.05, 0.31, label('BAÑO', white, navy, 3.39));
+  // Right-hand door at the end of the corridor. Fixtures are local to the stall.
+  const bathX = hall + 1.25;
+  wall(bathX, corridorEnd, 2.5, 0.14);
+  wall(hall + 2.5, (corridorEnd + bathroomBack) / 2, 0.14, bathroomBack - corridorEnd);
+  lamp(bathX, bathroomBack - 1.21);
+  finish();
   const ceramic = screen(
     paint(640, 640, (c) => {
       c.fillStyle = '#dfded8';
@@ -487,28 +485,29 @@ export async function buildInstitute(scene: T.Scene) {
         for (let j = 0; j < 8; j++) c.fillRect(j * 80 + 1, n * 80 + 1, 78, 78);
     }),
   );
-  plane(0, 1.28, -16.33, 2.38, 2.56, ceramic);
-  box(-0.55, 0.46, -16, 0.91, 0.9, 0.52, '#baa085');
-  box(-0.55, 0.91, -16, 0.99, 0.089, 0.59, white);
-  box(-0.55, 0.964, -16, 0.64, 0.025, 0.36, '#adb5bb');
-  box(-0.55, 1.06, -16.234, 0.05, 0.24, 0.051, silver);
-  box(-0.55, 1.18, -16.14, 0.05, 0.045, 0.22, silver);
-  box(-0.55, 1.75, -16.296, 0.79, 0.94, 0.045, frame);
-  plane(-0.55, 1.75, -16.266, 0.724, 0.873, glass);
-  barrier(-0.55, -15.99, 0.99, 0.63);
-  box(0.59, 0.605, -16.166, 0.48, 0.398, 0.228, white);
-  box(0.59, 0.827, -16.166, 0.49, 0.038, 0.24, white);
-  box(0.59, 0.846, -16.166, 0.087, 0.019, 0.05, silver);
+  plane(0, 1.28, bathroomBack - 2.33, 2.38, 2.56, ceramic);
+  box(-0.55, 0.46, bathroomBack - 2, 0.91, 0.9, 0.52, '#baa085');
+  box(-0.55, 0.91, bathroomBack - 2, 0.99, 0.089, 0.59, white);
+  box(-0.55, 0.964, bathroomBack - 2, 0.64, 0.025, 0.36, '#adb5bb');
+  box(-0.55, 1.06, bathroomBack - 2.234, 0.05, 0.24, 0.051, silver);
+  box(-0.55, 1.18, bathroomBack - 2.14, 0.05, 0.045, 0.22, silver);
+  box(-0.55, 1.75, bathroomBack - 2.296, 0.79, 0.94, 0.045, frame);
+  plane(-0.55, 1.75, bathroomBack - 2.266, 0.724, 0.873, glass);
+  barrier(bathX - 0.55, bathroomBack - 1.99, 0.99, 0.63);
+  box(0.59, 0.605, bathroomBack - 2.166, 0.48, 0.398, 0.228, white);
+  box(0.59, 0.827, bathroomBack - 2.166, 0.49, 0.038, 0.24, white);
+  box(0.59, 0.846, bathroomBack - 2.166, 0.087, 0.019, 0.05, silver);
   const base = new T.Mesh(new T.CylinderGeometry(0.226, 0.15, 0.412, 24), material(white));
   base.scale.z = 1.25;
-  put(base, 0.59, -15.861, 0, 0.206);
+  put(base, 0.59, bathroomBack - 1.861, 0, 0.206);
   const lid = new T.Mesh(new T.CylinderGeometry(0.237, 0.237, 0.057, 24), material('#e3e3e3'));
   lid.scale.z = 1.29;
-  put(lid, 0.59, -15.86, 0, 0.442);
-  footprint(0.59, -15.941, 1, 1.18);
-  barrier(0.59, -15.96, 0.49, 0.87);
-  box(1.1, 1.41, -15.2, 0.082, 0.031, 0.48, silver);
-  box(1.06, 1.16, -15.2, 0.043, 0.5, 0.4, '#85adbe');
+  put(lid, 0.59, bathroomBack - 1.86, 0, 0.442);
+  footprint(0.59, bathroomBack - 1.941, 1, 1.18);
+  barrier(bathX + 0.59, bathroomBack - 1.96, 0.49, 0.87);
+  box(1.1, 1.41, bathroomBack - 1.2, 0.082, 0.031, 0.48, silver);
+  box(1.06, 1.16, bathroomBack - 1.2, 0.043, 0.5, 0.4, '#85adbe');
+  for (const obj of room.children) obj.position.x += bathX;
   finish();
-  return { obstacles, posters };
+  return { obstacles, posters, interiors };
 }
