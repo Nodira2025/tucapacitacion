@@ -46,13 +46,19 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
     await expect(simulationNote).toBeVisible();
   }
   await page.locator('#plan-btn').click();
-  const hall = await page.locator('#plan [data-room="6"]').boundingBox();
+  const passage = page.locator('#plan').getByRole('button',{name:'Pasillo'});
+  const hall = await passage.boundingBox();
   for (let i = 0; i <= 5; i++) {
     const room = await page.locator('#plan [data-room="' + i + '"]').boundingBox();
     expect(room!.x).toBeGreaterThan(hall!.x + hall!.width);
   }
-  await page.locator('#plan [data-room="6"]').click();
+  await passage.click();
   await expect(page.locator('#where')).toHaveText('Pasillo');
+  await expect(page.locator('#activity')).toBeHidden();
+  await page.locator('#plan-btn').click();
+  await page.locator('#plan').getByRole('button',{name:'Entrada'}).click();
+  await expect(page.locator('#activity')).toHaveText('Entrada');
+  await expect(page.getByRole('button',{name:'Entrar · Secretaría'})).toBeVisible();
   await page.locator('#plan-btn').click();
   await page.locator('#plan').getByRole('button',{name:'Aula 3'}).click();
   await expect(page.locator('#where')).toHaveText('Aula 3');
@@ -78,6 +84,10 @@ test('visita móvil sin WebGL ni catálogo: se puede ver cada sala y consultar c
   await expect(page.locator('#still')).toBeVisible();
   await expect(page.locator('#where')).toHaveText('Pasillo');
   await expect(page.locator('#still')).toHaveAttribute('src', '/visita-3d/sala-6.webp');
+  await page.locator('#still').evaluate((img: HTMLImageElement) => img.decode());
+  await page.locator('#plan-btn').click();
+  await page.locator('#plan').getByRole('button',{name:'Pasillo'}).click();
+  await expect(page.locator('#still')).toHaveAttribute('src', '/visita-3d/sala-7.webp');
   await page.locator('#still').evaluate((img: HTMLImageElement) => img.decode());
   const simulationNote = page.locator('#simulation-note');
   await expect(simulationNote).toBeVisible();

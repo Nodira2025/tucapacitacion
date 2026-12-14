@@ -2,7 +2,16 @@ import { MathUtils, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'thr
 import { buildInstitute } from './institute';
 import { tourLighting } from './lighting';
 import { navigate } from './navigation';
-import { hall, places, roomAt, startRoom } from './places';
+import {
+  hall,
+  places,
+  roomAt,
+  startRoom,
+  landingStop,
+  steps,
+  receptionDepth,
+  bathroomBack,
+} from './places';
 
 export async function startTour(
   canvas: HTMLCanvasElement,
@@ -20,7 +29,15 @@ export async function startTour(
   // posters and mirror are in view even before the visitor starts dragging.
   function viewpoint(target: (typeof places)[number]) {
     if (canvas.clientWidth / canvas.clientHeight >= 0.82) return target;
-    if (target === places[0]) return { ...target, x: 1.48, z: 4.47, yaw: -0.275, pitch: -0.12 };
+    if (target === places[0]) return { ...target, yaw: -2.01, pitch: -0.132 };
+    if (target === places[5])
+      return {
+        ...target,
+        x: hall + 0.1,
+        z: bathroomBack - 1.225,
+        yaw: -Math.PI / 2 - 0.235,
+        pitch: -0.35,
+      };
     if (target === places[1])
       return { ...target, z: target.z - 0.29, yaw: -Math.PI / 2 - 0.224, pitch: -0.158 };
     if (target === places[2] || target === places[3]) return { ...target, pitch: -0.156 };
@@ -29,6 +46,16 @@ export async function startTour(
   }
   const navigation = navigate(canvas, camera, obstacles, places[startRoom], (ray) => {
     const here = roomAt(camera.position.x, camera.position.z);
+    if (camera.position.z > receptionDepth && ray.ray.direction.z < 0) {
+      const { origin, direction } = ray.ray;
+      const t = (receptionDepth - origin.z) / direction.z;
+      const x = origin.x + t * direction.x,
+        y = origin.y + t * direction.y;
+      if (x > -0.51 && x < 0.27 && y > -0.56 && y < 1.65) {
+        enter(landingStop);
+        return true;
+      }
+    }
     // Tapping the open space of a doorway takes the same collision-checked route as the map.
     if (here === startRoom && ray.ray.direction.x > 0) {
       const { origin, direction } = ray.ray;
@@ -77,26 +104,21 @@ export async function startTour(
   const point = new Vector3();
   function render() {
     const current = roomAt(camera.position.x, camera.position.z);
-    locate(current);
+    locate(current === startRoom && camera.position.z <= steps[0] ? landingStop : current);
     lighting.visit(current, camera.position);
-    const classroom = current > 0 && current <= world.interiors.length;
-    const approaching =
-      current === startRoom &&
-      doors.some(
-        (door, i) =>
-          i > 0 &&
-          i <= world.interiors.length &&
-          Math.abs(camera.position.z - door.z) < door.width / 2,
-      );
-    // Begin widening only as the visitor crosses the jamb, never while
-    // walking along the wall (7 cm half thickness + 22 cm walking radius).
+    const opening =
+      current === startRoom
+        ? doors.findIndex((door) => Math.abs(camera.position.z - door.z) < door.width / 2)
+        : current;
     const inside =
-      classroom || approaching
-        ? MathUtils.smoothstep(camera.position.x, hall - 0.29, hall + 0.08)
-        : 0;
+      opening < 0 ? 0 : MathUtils.smoothstep(camera.position.x, hall - 0.29, hall + 0.08);
+    const base = 67;
     const fov = Math.min(
       91 + 5 * inside,
-      Math.max(54 + 14 * inside, (2 * Math.atan(1.2 / camera.aspect) * 180) / Math.PI),
+      Math.max(
+        base + ((opening === 5 ? 74 : 68) - base) * inside,
+        (2 * Math.atan(1.2 / camera.aspect) * 180) / Math.PI,
+      ),
     );
     if (camera.fov !== fov || resized) {
       camera.fov = fov;
@@ -105,8 +127,10 @@ export async function startTour(
     renderer.render(scene, camera);
     doors.forEach((door, i) => {
       const link = entrances[i];
-      point.set(door.x, 1.14, door.z);
-      const near = current === startRoom && point.distanceTo(camera.position) < 3.1;
+      const gate = i === 0 && camera.position.z > receptionDepth - 0.82;
+      if (gate) point.set(-0.1, 0.64, Math.min(receptionDepth - 0.58, camera.position.z - 2.2));
+      else point.set(door.x, 1.14, door.z);
+      const near = current === startRoom && (gate || point.distanceTo(camera.position) < 3.3);
       point.project(camera);
       link.hidden =
         !near || Math.abs(point.z) > 1 || Math.abs(point.x) > 0.88 || Math.abs(point.y) > 0.7;
@@ -118,11 +142,11 @@ export async function startTour(
     posters.forEach((poster, i) => {
       const btn = buttons[i];
       point.copy(poster.position);
-      point.y = 0.65;
+      point.y = 1.26;
       point.project(camera);
       btn.hidden =
         current !== 0 ||
-        camera.position.z < poster.position.z + 0.38 ||
+        camera.position.x > poster.position.x - 0.25 ||
         Math.abs(point.z) > 1 ||
         Math.abs(point.x) > 0.91 ||
         Math.abs(point.y) > 0.72;

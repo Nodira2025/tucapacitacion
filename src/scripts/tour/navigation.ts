@@ -1,5 +1,14 @@
-import { corridorEnd, depth, hall, entranceZ } from './places';
-import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import {
+  corridorEnd,
+  depth,
+  hall,
+  entranceZ,
+  groundAt,
+  levels,
+  steps,
+  receptionDepth,
+} from './places';
+import { Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 
 export type Barrier = { x: number; z: number; w: number; d: number };
 type Point = { x: number; z: number };
@@ -145,7 +154,6 @@ export function navigate(
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ray = new Raycaster(),
     ndc = new Vector2(),
-    floor = new Plane(new Vector3(0, 1, 0), 0),
     hit = new Vector3();
   const pose = plan.fit(initial);
   const keys = new Set<string>();
@@ -156,7 +164,7 @@ export function navigate(
   let travel: ((dt: number) => void) | null = null;
 
   function sync() {
-    camera.position.set(pose.x, 1.53, pose.z);
+    camera.position.set(pose.x, 1.53 + groundAt(pose.z), pose.z);
     camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
     camera.updateMatrixWorld();
   }
@@ -186,6 +194,13 @@ export function navigate(
     const length = lengths[lengths.length - 1];
     const angle = turn(end.yaw - start.yaw);
     const duration = Math.min(2.7, Math.max(0.4 + length / 3.4, Math.abs(angle) * 0.48));
+    // When changing rooms, follow the hall between the two turns. Walking
+    // backwards to the street keeps the entrance in view without a full spin.
+    const alongHall = end.x >= hall && Math.abs(end.z - start.z) > 3.8;
+    const heading = end.z < start.z ? 0 : Math.PI;
+    const turnIn = turn(heading - start.yaw);
+    const turnOut = turn(end.yaw - heading);
+    const bend = Math.min(length * 0.46, Math.max(3.25, length * 0.29));
     let elapsed = 0,
       segment = 1;
     travel = (dt) => {
@@ -204,8 +219,14 @@ export function navigate(
       const t = (covered - lengths[segment - 1]) / (lengths[segment] - lengths[segment - 1] || 1);
       pose.x = a.x + (b.x - a.x) * t;
       pose.z = a.z + (b.z - a.z) * t;
-      pose.yaw = start.yaw + angle * progress;
-      pose.pitch = start.pitch + (end.pitch - start.pitch) * progress;
+      const arriving = start.z > receptionDepth && end.z < steps[0];
+      pose.yaw = alongHall
+        ? start.yaw +
+          turnIn * smooth(Math.min(1, covered / bend)) +
+          turnOut * smooth(Math.max(0, 1 - (length - covered) / bend))
+        : start.yaw + angle * progress;
+      pose.pitch =
+        start.pitch + (end.pitch - start.pitch) * (arriving ? Math.min(1, progress * 2) : progress);
     };
     if (reduced.matches) {
       travel(0);
@@ -219,7 +240,23 @@ export function navigate(
     ndc.set((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height);
     sync();
     ray.setFromCamera(ndc, camera);
-    if (onTap(ray) || !ray.ray.intersectPlane(floor, hit)) return;
+    if (onTap(ray)) return;
+    const { direction, origin } = ray.ray;
+    if (direction.y >= 0) return;
+    // Pick the closest visible tread or riser, including the raised doorstep.
+    let nearest = Infinity;
+    for (const [i, level] of levels.entries()) {
+      const t = (level - origin.y) / direction.y;
+      const z = origin.z + direction.z * t;
+      if (z >= (steps[i - 1] ?? -Infinity) && z <= (steps[i] ?? Infinity))
+        nearest = Math.min(t, nearest);
+      if (i >= steps.length || direction.z >= 0) continue;
+      const face = (steps[i] - origin.z) / direction.z;
+      const y = origin.y + face * direction.y;
+      if (face > 0 && y <= level && y >= levels[i + 1]) nearest = Math.min(face, nearest);
+    }
+    if (!Number.isFinite(nearest)) return;
+    ray.ray.at(nearest, hit);
     if (!plan.clear(pose, hit, 0) || !plan.clear(hit, hit) || distance(hit, pose) < 0.08) return;
     go({ x: hit.x, z: hit.z, yaw: Math.atan2(pose.x - hit.x, pose.z - hit.z), pitch: -0.1 });
   }

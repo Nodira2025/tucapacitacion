@@ -2,7 +2,7 @@
 import '@fontsource-variable/manrope';
 import '../styles/tour.css';
 import Icon from '../components/Icon.astro';
-import { places, startRoom } from '../scripts/tour/places';
+import { places, startRoom, landingStop } from '../scripts/tour/places';
 import { site, whatsapp } from '../data/site';
 import { enrollmentUrl } from '../data/enrollment';
 
@@ -89,7 +89,7 @@ const schema = {
         <span id="activity" hidden></span>
       </div>
       <p id="hint" hidden>
-        Tocá una puerta para entrar o el piso para caminar
+        Tocá la flecha para ir a secretaría
       </p>
       <div id="stick" hidden aria-hidden="true">
         <i></i>
@@ -172,14 +172,16 @@ const schema = {
           <Icon name="close" />
         </button>
       </form>
-      <p>Entrás directo al pasillo. La primera puerta a la derecha es secretaría.</p>
+      <p>Desde la vereda, subí los escalones. La primera puerta a la derecha es secretaría.</p>
       <div class="floorplan">
-        {[6, 5, 4, 3, 2, 1, 0].map((i) => (
+        <button data-room={landingStop}>Pasillo</button>
+        {[5, 4, 3, 2, 1, 0].map((i) => (
           <button data-room={i} aria-label={places[i].name}>
             {places[i].name}
             {places[i].title && <span>{places[i].title}</span>}
           </button>
         ))}
+        <button data-room={startRoom}>Entrada</button>
       </div>
       <p>La distribución es ilustrativa.</p>
     </dialog>

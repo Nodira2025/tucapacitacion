@@ -407,15 +407,15 @@ dialog p:last-child {
 .floorplan button:hover {
   background: #eff5ff;
 }
-.floorplan [data-room='6'] {
+.floorplan [data-room='7'] {
   grid-area: 1/1/7/2;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   min-width: 0;
 }
-.floorplan::after {
-  content: '↑ Entrada';
+.floorplan [data-room='6'] {
   grid-column: 1;
+  padding: 0;
   text-align: center;
   align-self: center;
   font-size: 12px;

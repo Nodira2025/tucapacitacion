@@ -1,4 +1,4 @@
-import { places, startRoom } from './places';
+import { stops, startRoom } from './places';
 import { advisorPanel } from './chat';
 import type { startTour } from './scene';
 
@@ -26,10 +26,10 @@ const advisor = advisorPanel(() => {
 function locate(i: number) {
   if (current === i) return;
   current = i;
-  document.getElementById('where')!.textContent = places[i].name;
+  document.getElementById('where')!.textContent = stops[i].name;
   const activity = document.getElementById('activity')!;
-  activity.textContent = places[i].title;
-  activity.hidden = !places[i].title;
+  activity.textContent = stops[i].title;
+  activity.hidden = !stops[i].title;
   rooms.forEach((btn) => {
     if (Number(btn.dataset.room) === i) btn.setAttribute('aria-current', 'location');
     else btn.removeAttribute('aria-current');
@@ -39,7 +39,7 @@ function slide(index: number) {
   locate(index);
   still.alt =
     'Vista ilustrativa del local. ' +
-    [places[index].name, places[index].title].filter(Boolean).join(' — ');
+    [stops[index].name, stops[index].title].filter(Boolean).join(' — ');
   still.src = '/visita-3d/sala-' + index + '.webp';
 }
 function fallback() {
@@ -63,7 +63,7 @@ async function init() {
     loading.hidden = true;
     stick.hidden = false;
     hint.hidden = false;
-    if (requested !== startRoom) tour.go(places[requested]);
+    if (requested !== startRoom) tour.go(stops[requested]);
   } catch (error) {
     console.warn('Visita en modo imágenes.', error);
     locate(requested);
@@ -88,7 +88,7 @@ function enter(index: number) {
   if (plan.open) plan.close();
   if (!seller.hidden) advisor.close();
   dismiss();
-  if (tour) tour.go(places[requested]);
+  if (tour) tour.go(stops[requested]);
   else if (!still.hidden) slide(requested);
 }
 rooms.forEach((btn) => {
