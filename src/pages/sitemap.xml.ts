@@ -7,6 +7,7 @@ export const GET: APIRoute = ({ site }) => {
     '/cursos/',
     '/instituto/',
     '/sedes/',
+    '/visita/',
     '/contacto/',
     '/galeria/',
     '/trabaja-con-nosotros/',

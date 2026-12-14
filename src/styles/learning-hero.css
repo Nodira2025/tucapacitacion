@@ -114,8 +114,32 @@
 }
 .study-options {
   gap: 0;
-  margin-top: 30px;
+  margin-top: 8px;
   color: #e0eaff;
+}
+.hero-contact {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e0eaff;
+}
+.hero-contact:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hero-contact svg {
+  color: #9bc9ff;
+}
+.h-hero .guide-link {
+  background: #fff;
+  color: #102f92;
+}
+.h-hero .guide-link:hover {
+  background: #e0edff;
 }
 .study-options a {
   display: inline-flex;

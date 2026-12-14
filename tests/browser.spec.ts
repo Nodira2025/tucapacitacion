@@ -4,6 +4,67 @@ import { mkdir } from 'node:fs/promises';
 
 const storageKey = 'tuCapacitacionCart';
 const catalogEndpoint = 'https://campus.tucapacitacion.com/api/autogestion/catalogo';
+
+test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción por ID', async ({ page }) => {
+  await page.route('**/api/visita-catalogo', route => route.fulfill({ json: { courses: [
+    { id: 1107, name: 'Programación', canEnroll: true, monthlyAmount: 12345, consultSchedules: ['Virtual · Lunes 17:00 a 19:00'] },
+    { id: 1089, name: 'Auxiliar en Farmacia', canEnroll: true, schedules: ['Presencial · Jueves 08:00 a 10:00'] },
+  ] } }));
+  await visit(page, '/');
+  await page.getByRole('link', { name: 'Visitá nuestro local' }).click();
+  await expect(page).toHaveURL(/\/visita\/$/);
+  await expect(page.locator('#stick')).toBeVisible({timeout:15000});
+  await expect(page.locator('#where')).toHaveText('Secretaría');
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(audit.violations.map(v => v.id)).toEqual([]);
+  await page.locator('.hotspot[aria-label="Cursos presenciales"]').click();
+  await expect(page.locator('.choices button')).toHaveText(['Auxiliar en Farmacia']);
+  await page.keyboard.press('Escape');
+  await page.locator('.hotspot[aria-label="Cursos virtuales"]').click();
+  await page.locator('.choices button').filter({hasText:'Programación'}).click();
+  await expect(page.locator('#log')).toContainText('Lunes 17:00 a 19:00');
+  await expect(page.locator('#log')).toContainText('seleccioná «Virtual»');
+  await page.locator('#close-chat').click();
+  for (const name of ['Aula 1','Aula 2','Aula 3','Aula 4','Baño','Secretaría']) {
+    await page.locator('nav').getByRole('button', {name,exact:true}).click();
+    await expect(page.locator('#where')).toHaveText(name);
+  }
+  await page.locator('#plan-btn').click();
+  await page.locator('#plan').getByRole('button',{name:'Aula 3'}).click();
+  await expect(page.locator('#where')).toHaveText('Aula 3');
+  await page.locator('#ask').click();
+  await page.locator('#question').fill('¿Cuánto cuesta?');
+  await page.locator('#question').press('Enter');
+  await expect(page.locator('#log')).toContainText('12.345');
+  await expect(page.locator('#log .enroll')).toHaveAttribute('href','https://campus.tucapacitacion.com/?autogestion=true&origen=web&curso=1107');
+});
+
+test('visita móvil sin WebGL ni catálogo: se puede ver cada sala y consultar con secretaría', async ({page}) => {
+  await page.setViewportSize({width:360,height:730});
+  await page.route('**/api/visita-catalogo',route=>route.fulfill({status:503,body:'{}'}));
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{
+      value(this: HTMLCanvasElement, type:string,options:unknown){
+        return type==='webgl2'?null:Reflect.apply(original,this,[type,options]);
+      },
+    });
+  });
+  await page.goto('/visita/');
+  await expect(page.locator('#still')).toBeVisible();
+  for (let i=0;i<6;i++){
+    await page.locator('nav button').nth(i).click();
+    await expect(page.locator('#still')).toHaveAttribute('src','/visita-3d/sala-'+i+'.webp');
+    await page.locator('#still').evaluate((img:HTMLImageElement)=>img.decode());
+  }
+  await page.locator('#ask').click();
+  await page.locator('#question').fill('Quiero inscribirme en farmacia');
+  await page.locator('#question').press('Enter');
+  await expect(page.locator('#log')).toContainText('sin conexión');
+  await expect(page.locator('#log .enroll')).toHaveCount(0);
+  await expect(page.locator('#human')).toHaveAttribute('href',/^https:\/\/wa\.me\//);
+});
+
 test('preinscripción: datos del campus y enlace exacto en móvil', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(catalogEndpoint, route => route.fulfill({ json: { courses: [{ id: 1107, name: 'Programación', duration: '4 meses', registrationAmount: 2000, commissions: [{ availability: 'available', slots: [{ day: 'Lunes', start: '18:00', end: '20:00' }] }] }] } }));

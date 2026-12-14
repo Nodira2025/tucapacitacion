@@ -1,0 +1,196 @@
+---
+import '@fontsource-variable/manrope';
+import '../styles/tour.css';
+import Icon from '../components/Icon.astro';
+import { places } from '../scripts/tour/places';
+import { site, whatsapp } from '../data/site';
+import { enrollmentUrl } from '../data/enrollment';
+
+const title = 'Visitá nuestro local en 3D | Tu Capacitación';
+const description =
+  'Recorré las aulas y la secretaría de Tu Capacitación en Santiago del Estero. Consultá al asesor virtual sobre cursos, horarios y preinscripción.';
+const url = new URL('/visita/', Astro.site || site.url).href;
+const social = new URL('/visita-3d/sala-0.webp', url).href;
+const helpLink = whatsapp(
+  'Hola, estoy recorriendo el local en 3D y quiero consultar por los cursos.',
+);
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [{ '@type': 'WebPage', name: title, url, description, inLanguage: 'es-AR' }],
+};
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.png" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={social} />
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand">
+        <img src="/logo.png" alt="Tu Capacitación" width="594" height="193" />
+      </a>
+      <div class="heading">
+        <h1>Visita virtual</h1>
+        <span>
+          {site.address} · {site.city}
+        </span>
+      </div>
+      <button id="plan-btn" aria-haspopup="dialog">
+        <Icon name="map" /> Plano
+      </button>
+      <button id="help-btn" class="icon" aria-label="Cómo recorrer el local" aria-haspopup="dialog">
+        <Icon name="help" size={23} />
+      </button>
+      <a href="/" class="leave">
+        <Icon name="exit" />
+        Salir
+      </a>
+    </header>
+    <main>
+      <div class="stage" id="stage">
+        <canvas
+          id="world"
+          aria-label="Recorrido 3D del instituto. Usá las flechas para caminar y girar, o elegí un ambiente."
+          tabindex="0"
+        ></canvas>
+        <img id="still" hidden alt="" />
+        <div id="loading" role="status">
+          <Icon name="cube" size={36} /> Preparando la visita…
+        </div>
+      </div>
+      <div class="location">
+        <Icon name="pin" size={18} />
+        <strong id="where" aria-live="polite">
+          Secretaría
+        </strong>
+      </div>
+      <p id="hint" hidden>
+        Arrastrá para mirar y tocá el piso para caminar
+      </p>
+      <div id="stick" hidden aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+        <i></i>
+        <span></span>
+      </div>
+      <nav aria-label="Ir a un ambiente">
+        {places.slice(0, 6).map((place, index) => (
+          <button data-room={index}>{place.name}</button>
+        ))}
+      </nav>
+      <button id="ask" aria-controls="seller" aria-expanded="false">
+        <Icon name="headset" size={24} />
+        Asesor virtual
+      </button>
+      <aside id="seller" aria-label="Asesor virtual" hidden>
+        <div class="chat-title">
+          <Icon name="headset" size={26} />
+          <div>
+            <h2>Asesor virtual</h2>
+            <span>Tu Capacitación</span>
+          </div>
+          <button class="icon" id="close-chat" aria-label="Cerrar asesor">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div id="log" role="log" aria-label="Conversación" tabindex="0">
+          <p>
+            ¡Hola! Te ayudo a elegir un curso y a iniciar tu preinscripción. ¿Qué te gustaría
+            aprender?
+          </p>
+          <div class="suggest">
+            {[
+              'Cursos presenciales',
+              'Cursos virtuales',
+              'Ayuda para elegir',
+              'Quiero inscribirme',
+            ].map((prompt) => (
+              <button data-question={prompt}>{prompt}</button>
+            ))}
+          </div>
+        </div>
+        <form id="chat-form">
+          <input
+            aria-label="Tu consulta"
+            id="question"
+            placeholder="Escribí tu consulta…"
+            maxlength="350"
+            autocomplete="off"
+            required
+          />
+          <button class="icon" aria-label="Enviar consulta">
+            <Icon name="send" />
+          </button>
+        </form>
+        <div class="contacts">
+          <a id="human" href={helpLink} target="_blank" rel="noopener noreferrer">
+            <Icon name="whatsapp" size={16} /> Secretaría
+          </a>
+          <a href={enrollmentUrl()} target="_blank" rel="noopener noreferrer">
+            Campus <Icon name="diagonal" size={16} />
+          </a>
+        </div>
+      </aside>
+      <noscript>
+        <div>
+          Activá JavaScript para recorrer el local. También podés{' '}
+          <a href="/cursos/">explorar los cursos</a> o <a href={helpLink}>hablar con secretaría</a>.
+        </div>
+      </noscript>
+    </main>
+    <dialog id="plan" aria-labelledby="plan-title">
+      <form method="dialog">
+        <h2 id="plan-title">Plano del local</h2>
+        <button class="icon" aria-label="Cerrar plano">
+          <Icon name="close" />
+        </button>
+      </form>
+      <p>Elegí un ambiente para ir hasta allí.</p>
+      <div class="floorplan">
+        {[5, 3, 6, 4, 1, 2, 0].map((i) => (
+          <button data-room={i}>{places[i].name}</button>
+        ))}
+      </div>
+      <p>Entrada por secretaría · Distribución ilustrativa</p>
+    </dialog>
+    <dialog id="help" aria-labelledby="help-title">
+      <form method="dialog">
+        <h2 id="help-title">Cómo recorrer el local</h2>
+        <button class="icon" aria-label="Cerrar ayuda">
+          <Icon name="close" />
+        </button>
+      </form>
+      <p id="instructions">
+        Arrastrá la imagen para mirar alrededor. Caminá con las flechas, las teclas W, A, S y D, o
+        con el control circular. También podés tocar un punto del piso para ir hasta ahí.
+      </p>
+      <p>
+        Elegí cualquier ambiente en el plano. En secretaría, tocá los banners para consultar los
+        cursos.
+      </p>
+      <p>
+        El asesor virtual te acompaña en todas las salas. Podés cerrar el chat y retomarlo durante
+        tu visita.
+      </p>
+      <p>Esta recreación es ilustrativa. La distribución y el mobiliario pueden variar.</p>
+    </dialog>
+    <script>
+      import '../scripts/tour/index';
+    </script>
+  </body>
+</html>
