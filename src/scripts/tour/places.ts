@@ -23,8 +23,8 @@ export const startRoom = 6;
 export const rooms = [
   { kind: 'class', title: 'Clases teóricas', door: 0, ceiling: 'white', turn: -0.014 },
   { kind: 'computer', title: 'Informática', door: 0.17, ceiling: 'sand', turn: 0.03 },
-  { kind: 'workshop', title: 'Taller técnico', door: 1.26, ceiling: 'wood', turn: 0.37 },
-  { kind: 'salon', title: 'Barbería y peluquería', door: 0.02, ceiling: 'annex', turn: -0.16 },
+  { kind: 'workshop', title: 'Taller técnico', door: 1.26, ceiling: 'wood', turn: 0.305 },
+  { kind: 'standard', title: 'Aula estándar', door: 0.02, ceiling: 'annex', turn: -0.032 },
 ] as const;
 export type Classroom = (typeof rooms)[number];
 export const roomZ = (i: number) => -(i + 0.5) * depth;
@@ -35,7 +35,7 @@ export const places = [
   ...rooms.map(({ title, door, turn, kind }, index) => ({
     name: 'Aula ' + (index + 1),
     title,
-    x: hall + (kind === 'class' ? 0.085 : 0.44),
+    x: hall + (kind === 'class' || kind === 'standard' ? 0.085 : 0.44),
     z: roomZ(index) + door,
     yaw: -Math.PI / 2 + turn,
     pitch: -0.085,

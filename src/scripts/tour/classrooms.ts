@@ -5,9 +5,6 @@ import type { Barrier } from './navigation';
 import { createSchoolFurniture } from './school-furniture';
 import { createCeiling } from './classroom-ceiling';
 import { createPosters } from './classroom-posters';
-import { createSalon } from './salon';
-import { createWorkshop } from './workshop';
-
 const pi = Math.PI;
 const dark = '#1f1d1e';
 const ivory = '#f7f6f1';
@@ -25,7 +22,7 @@ function texture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => 
   return t;
 }
 
-function boardSurface(workshop: boolean) {
+function boardSurface() {
   const map = texture(960, 640, (c) => {
     const gloss = c.createLinearGradient(0, 0, 260, 640);
     gloss.addColorStop(0, '#d0cfc6');
@@ -44,34 +41,23 @@ function boardSurface(workshop: boolean) {
       c.lineTo(x + 140, y + 16 * Math.sin(i));
       c.stroke();
     }
-    if (workshop) {
-      c.strokeStyle = '#525967aa';
-      c.fillStyle = '#4a5160b0';
-      c.lineWidth = 2;
-      c.font = 'italic 28px cursive';
-      c.fillText('Práctica en el taller', 78, 120);
-      c.strokeRect(84, 138, 210, 1);
-      ['Medir', 'Revisar', 'Probar'].forEach((t, i) => {
-        const x = 85 + i * 274;
-        c.strokeRect(x, 230, 174, 96);
-        c.fillText(t, x + 32, 290);
-        if (i < 2) {
-          c.beginPath();
-          c.moveTo(x + 182, 276);
-          c.lineTo(x + 261, 276);
-          c.lineTo(x + 246, 263);
-          c.moveTo(x + 261, 276);
-          c.lineTo(x + 246, 289);
-          c.stroke();
-        }
-      });
+    // The enamel retains faint horizontal wipe marks and a soft reflection.
+    for (let i = 0; i < 53; i++) {
+      c.strokeStyle = i % 3 ? '#58575209' : '#ffffff17';
+      c.lineWidth = 1 + (i % 6);
+      const x = (i * 139) % 813,
+        y = (i * 47) % 586;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.bezierCurveTo(x + 33, y + 16, x + 75, y + 17, x + 108, y + 8);
+      c.stroke();
     }
     c.fillStyle = '#ffffff93';
     c.transform(1, -0.17, 0.6, 1, 0, 0);
     c.fillRect(525, 235, 143, 9);
     c.fillRect(522, 254, 147, 5);
   });
-  return new T.MeshPhongMaterial({ map, shininess: 52, specular: 0x434341, emissive: 0x555552 });
+  return new T.MeshPhongMaterial({ map, shininess: 90, specular: 0x474742, emissive: 0x373734 });
 }
 
 export function createClassrooms(furniture: ReturnType<typeof createFurniture>) {
@@ -144,16 +130,26 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
     transparent: true,
     depthWrite: false,
   });
-  const plainBoard = boardSurface(false);
-  const practiceBoard = boardSurface(true);
+  // A thin rectangular penumbra where a wall-mounted object stands off the plaster.
+  const recess = new T.MeshBasicMaterial({
+    map: texture(256, 192, (c) => {
+      c.fillStyle = '#211d198e';
+      c.filter = 'blur(7px)';
+      c.fillRect(18, 19, 220, 154);
+    }),
+    transparent: true,
+    depthWrite: false,
+  });
+  const plainBoard = boardSurface();
   const steel = '#999996';
   function shadow(p: T.Group, x: number, z: number, w: number, d: number) {
     box(p, occlusion, x, 0.005, z, w, d, 0).rotation.x = -pi / 2;
   }
-  function whiteboard(g: T.Group, x: number, w: number, h: number, practice = false) {
+  function whiteboard(g: T.Group, x: number, w: number, h: number) {
     const b = add(g, new T.Group(), x, -4.903, 0, 1.605);
+    box(b, recess, 0.014, -0.028, -0.023, w * 1.19, h * 1.26, 0);
     box(b, steel, 0, 0, 0, w, h, 0.036);
-    box(b, practice ? practiceBoard : plainBoard, 0, 0, 0.02, w - 0.029, h - 0.029, 0);
+    box(b, plainBoard, 0, 0, 0.02, w - 0.029, h - 0.029, 0);
     for (const s of [-1, 1])
       for (const t of [-1, 1])
         box(b, dark, s * (w / 2 - 0.017), t * (h / 2 - 0.018), 0.013, 0.038, 0.04, 0.029);
@@ -170,6 +166,7 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
   }
   function tv(g: T.Group, x: number, y: number) {
     const t = add(g, new T.Group(), x, -4.927);
+    box(t, recess, 0.012, y - 0.049, 0.004, 1.32, 0.854, 0);
     box(t, dark, 0, y, 0.063, 0.28, 0.265, 0.118);
     box(t, '#111113', 0, y, 0.112, 1.058, 0.609, 0.059);
     box(t, darkGlass, 0, y, 0.143, 1.028, 0.578, 0);
@@ -216,7 +213,7 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
     for (const sign of [-1, 1]) {
       const side = add(group, new T.Group(), sign * 2.428, -2.5, (-sign * pi) / 2);
       box(side, '#e9e7e2', 0, 1.122, 0.004, 4.858, 0.022, 0.01);
-      if (kind !== 'salon') {
+      if (kind !== 'standard') {
         socket(side, -1.05, 0.655);
         if (kind !== 'class') box(side, ivory, -1.05, 1.69, 0.005, 0.022, 2.08, 0.016);
       }
@@ -225,8 +222,38 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
         box(side, '#e3e3df', 0, 2.477, 0.029, 4.855, 0.039, 0.057);
       }
     }
+    if (kind === 'workshop' || kind === 'standard') {
+      // A small printed classroom notice held up with clear tape.
+      const notice = new T.MeshLambertMaterial({
+        map: texture(256, 362, (c) => {
+          c.fillStyle = '#f5f4ed';
+          c.fillRect(0, 0, 256, 362);
+          c.fillStyle = '#48484a';
+          c.textAlign = 'center';
+          c.font = 'bold 17px Arial';
+          c.fillText('Cuidado del aula', 128, 52);
+          c.font = '14px Arial';
+          [
+            'Al terminar la clase,',
+            'dejá tu lugar limpio',
+            'y las sillas en orden.',
+            'Gracias por cuidar',
+            'este espacio.',
+          ].forEach((line, i) => c.fillText(line, 128, 105 + i * 26 + (i > 2 ? 29 : 0)));
+          c.fillStyle = '#345174';
+          c.fillRect(38, 301, 180, 2);
+          c.font = 'bold 12px Arial';
+          c.fillText('TU CAPACITACIÓN', 128, 325);
+        }),
+      });
+      const sheet = add(group, new T.Group(), -2.422, -2.811, pi / 2, 1.416);
+      sheet.rotation.z = 0.022;
+      box(sheet, recess, 0, -0.005, 0, 0.245, 0.368, 0);
+      box(sheet, notice, 0, 0, 0.003, 0.21, 0.297, 0);
+      for (const y of [-0.149, 0.149]) box(sheet, '#deddd3', 0, y, 0.004, 0.053, 0.018, 0.001);
+    }
     box(group, '#e8e5dc', 0, 1.125, -4.922, 4.857, 0.023, 0.012);
-    if (kind === 'class' || kind === 'salon') {
+    if (kind === 'class' || kind === 'standard') {
       // Both leaves open inwards. Keep their glass, frame and swept footprint
       // out of the clear width of the doorway.
       for (const s of [-1, 1]) {
@@ -263,8 +290,10 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
           shadow(row, a * (width / 2 - 0.043), b * (d / 2 - 0.046), 0.173, 0.17);
       for (let j = 0; j < count; j++) {
         const offset = width * ((j + 0.5) / count - 0.5);
-        const seat = d / 2 + 0.12 + 0.046 * Math.sin(j * 7 + x + z);
-        add(row, school.chair(), offset, seat, 0.063 * Math.sin(9 * j + x * 7 - z));
+        const seat = d / 2 + 0.14 + 0.057 * Math.sin(j * 7 + x + z);
+        const chair = add(row, school.chair(), offset, seat, 0.095 * Math.sin(9 * j + x * 7 - z));
+        for (const side of [-1, 1])
+          for (const front of [-1, 1]) shadow(chair, side * 0.204, front * 0.219, 0.104, 0.106);
         block(
           x + offset * Math.cos(angle) + seat * Math.sin(angle),
           z + seat * Math.cos(angle) - offset * Math.sin(angle),
@@ -311,12 +340,13 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
         block(0.799, -4.148, 0.52, 0.51);
       }
     } else if (kind === 'workshop') {
-      tv(group, -1.125, 1.942);
-      whiteboard(group, 0.725, 1.842, 1.109, true);
-      desk(-0.154, -2.296, 1.789, 3);
-      desk(-0.154, -3.556, 1.789, 3);
-      desk(2.035, -2.877, 1.947, 3, -pi / 2);
-      desk(0.923, -4.542, 1.465, 0, pi);
+      tv(group, -1.184, 1.92);
+      whiteboard(group, 0.696, 1.842, 1.109);
+      // Long, clear work surfaces with a central aisle from the offset door.
+      desk(-0.966, -1.526, 2.542, 4);
+      desk(-1.03, -3.048, 2.512, 4);
+      desk(2.046, -2.376, 1.95, 3, -pi / 2);
+      desk(-0.914, -4.527, 2.282, 0, pi);
     } else {
       const entry = add(group, new T.Group(), door, -0.077, pi);
       box(entry, ivory, 0, 2.563, 0.132, 1.116, 0.316, 0.255);
@@ -334,15 +364,21 @@ export function createClassrooms(furniture: ReturnType<typeof createFurniture>) 
       box(entry, ivory, 0.949, 1.919, 0.015, 0.025, 0.844, 0.025);
       box(entry, ivory, 1.103, 2.573, 0.019, 0.025, 0.775, 0.026);
       socket(entry, 0.949, 1.498);
-      desk(-1.253, -1.56, 2.092, 3, 0, true);
-      desk(-1.365, -2.911, 1.84, 3);
-      desk(2.065, -2.15, 2.187, 0, -pi / 2, true);
-      box(group, steel, 2.413, 1.587, -2.15, 0.026, 1.108, 2.288);
-    }
-    if (kind === 'salon' || kind === 'workshop') {
-      const tools = kind === 'salon' ? createSalon() : createWorkshop();
-      group.add(tools.group);
-      obstacles.push(...tools.obstacles);
+      // The doorway, column, drop beam and split unit belong to the building.
+      // Leave space behind the last row and in front of the board.
+      box(group, '#f4f1eb', 0, 2.795, -4.119, 4.862, 0.39, 0.335);
+      box(group, '#dbd9d2', 0, 2.619, -3.946, 4.86, 0.031, 0.014);
+      box(group, '#efede7', 1.864, 1.301, -4.129, 0.448, 2.607, 0.452);
+      box(group, '#e2e1db', 1.864, 1.124, -4.129, 0.46, 0.022, 0.464);
+      box(group, '#ab9c85', 1.864, 0.046, -4.129, 0.46, 0.092, 0.464);
+      block(1.864, -4.129, 0.46, 0.464);
+      shadow(group, 1.864, -4.129, 1.02, 1.002);
+      whiteboard(group, -0.23, 1.91, 1.109);
+      desk(-1.465, -4.525, 1.593, 0, pi, true, false, 0.565);
+      desk(-1.278, -1.606, 2.097, 3, 0, true);
+      desk(-1.315, -3.109, 2.007, 3);
+      desk(1.545, -1.626, 1.482, 2);
+      desk(1.548, -3.088, 1.503, 2);
     }
     return { group, obstacles };
   };

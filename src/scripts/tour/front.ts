@@ -34,9 +34,22 @@ const street = levels[levels.length - 1],
   landing = levels[levels.length - 2];
 const front = threshold - 0.16;
 
+// Uneven rolled enamel and patterned glass catch light at different scales.
+function stipple(c: CanvasRenderingContext2D, amount: number) {
+  const { width, height } = c.canvas;
+  const image = c.getImageData(0, 0, width, height);
+  let seed = 227;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const value = amount * (seed / 2147483647 - 0.5);
+    for (let k = 0; k < 3; k++) image.data[i + k] += value;
+  }
+  c.putImageData(image, 0, 0);
+}
+
 function sign({ put, box, plane, paint }: Tools) {
-  const pearl = new T.MeshPhongMaterial({ color: 0xdfe5ed, specular: 0x666b70, shininess: 25 });
-  const yellow = new T.MeshPhongMaterial({ color: 0xffc51c, shininess: 22 });
+  const pearl = new T.MeshPhongMaterial({ color: 0xc7d1de, specular: 0x505760, shininess: 33 });
+  const yellow = new T.MeshPhongMaterial({ color: 0xf8bf29, shininess: 22 });
   const dark = new T.MeshPhongMaterial({ color: 0x2b303b });
   function relief(path: T.Shape, x: number, y: number, material: T.Material, depth = 0.064) {
     const form = new T.ExtrudeGeometry(path, {
@@ -74,13 +87,26 @@ function sign({ put, box, plane, paint }: Tools) {
   relief(pin, 0, 2.672, yellow, 0.094);
   relief(circle(0.136), 0, 2.672, dark, 0.025);
   for (const x of [-0.29, 0, 0.29]) box(x, 2.106, front + 0.024, 0.04, 0.036, 0.065, dark);
+  const feed = new T.CatmullRomCurve3([
+    new T.Vector3(0, 1.96, front + 0.04),
+    new T.Vector3(-0.011, 1.818, front + 0.015),
+    new T.Vector3(0.021, 1.674, front + 0.009),
+    new T.Vector3(0.05, 1.645, front - 0.1),
+    new T.Vector3(0.087, 1.662, gate + 0.02),
+  ]);
+  put(new T.Mesh(new T.TubeGeometry(feed, 16, 0.0045, 5, false), dark), 0, 0);
   const number = paint(156, 128, (c) => {
-    c.font = 'bold 90px Arial';
+    c.font = 'bold 98px Arial';
     c.shadowColor = '#382011';
     c.shadowBlur = 4;
     c.shadowOffsetX = 6;
     c.shadowOffsetY = 9;
-    c.fillStyle = '#edf1ee';
+    const metal = c.createLinearGradient(0, 24, 0, 91);
+    metal.addColorStop(0, '#838789');
+    metal.addColorStop(0.39, '#ffffff');
+    metal.addColorStop(0.58, '#858793');
+    metal.addColorStop(1, '#ecf4f8');
+    c.fillStyle = metal;
     c.fillText('54', 18, 89);
   });
   plane(
@@ -94,13 +120,22 @@ function sign({ put, box, plane, paint }: Tools) {
 }
 
 // Street glazing. The two bands of vinyl face opposite sides of the window.
-function storefront({ box, plane, put, brand }: Tools) {
+function storefront({ box, plane, put, brand, paint }: Tools) {
   const iron = new T.MeshPhongMaterial({ color: 0x282b2b, specular: 0x5e6461 });
   const ivory = new T.MeshPhongMaterial({ color: 0xebe9e1 });
   const glass = new T.MeshBasicMaterial({
-    color: 0xbce3ff,
+    map: paint(512, 256, (c) => {
+      const sky = c.createLinearGradient(0, 0, 0, 256);
+      sky.addColorStop(0, '#6284ab66');
+      sky.addColorStop(0.56, '#cbe1f119');
+      sky.addColorStop(1, '#33465c5e');
+      c.fillStyle = sky;
+      c.fillRect(0, 0, 512, 256);
+      c.fillStyle = '#e1eafd18';
+      c.transform(1, 0, -0.62, 1, 0, 0);
+      for (const x of [164, 193, 468]) c.fillRect(x, 0, x === 193 ? 4 : 21, 256);
+    }),
     transparent: true,
-    opacity: 0.085,
     depthWrite: false,
     side: T.DoubleSide,
   });
@@ -158,19 +193,59 @@ function storefront({ box, plane, put, brand }: Tools) {
   }
 }
 
-function grilles({ box, put, plane, barrier }: Tools) {
-  const alloy = new T.MeshPhongMaterial({ color: 0x545960, shininess: 35, specular: 0x565559 });
+function grilles({ box, put, plane, barrier, paint }: Tools) {
+  const enamel = paint(128, 256, (c) => {
+    const tone = c.createLinearGradient(0, 0, 40, 256);
+    tone.addColorStop(0, '#5b6065');
+    tone.addColorStop(0.13, '#80858b');
+    tone.addColorStop(0.85, '#91979b');
+    tone.addColorStop(1, '#696e73');
+    c.fillStyle = tone;
+    c.fillRect(0, 0, 128, 256);
+    const border = c.createLinearGradient(0, 0, 128, 0);
+    border.addColorStop(0, '#231c2194');
+    border.addColorStop(0.13, '#231c2100');
+    border.addColorStop(0.93, '#231c2100');
+    border.addColorStop(1, '#231c2180');
+    c.fillStyle = border;
+    c.fillRect(0, 0, 128, 256);
+    stipple(c, 15);
+  });
+  const alloy = new T.MeshPhongMaterial({ map: enamel, shininess: 39, specular: 0x596068 });
   const deep = new T.MeshPhongMaterial({ color: 0x292b2c, shininess: 25 });
+  const pebbles = paint(128, 384, (c) => {
+    const light = c.createLinearGradient(0, 0, 128, 0);
+    light.addColorStop(0, '#45413b');
+    light.addColorStop(0.16, '#767875');
+    light.addColorStop(0.42, '#6c6a62');
+    light.addColorStop(0.72, '#525352');
+    light.addColorStop(1, '#322e29');
+    c.fillStyle = light;
+    c.fillRect(0, 0, 128, 384);
+    stipple(c, 76);
+  });
   const frost = new T.MeshPhongMaterial({
-    color: 0xb7b7a7,
+    map: pebbles,
+    bumpMap: pebbles,
+    bumpScale: 0.0012,
     transparent: true,
-    opacity: 0.61,
+    opacity: 0.74,
     shininess: 43,
     side: T.DoubleSide,
   });
   const arc = new T.TorusGeometry(0.065, 0.007, 6, 18, pi);
   for (const x of [-0.575, 0.565]) box(x, 0.518, gate, 0.058, 2.226, 0.108, alloy);
   box(0, 1.626, gate, 1.2, 0.064, 0.112, alloy);
+  for (const y of [-0.381, 0.632, 1.412]) {
+    put(
+      new T.Mesh(new T.CylinderGeometry(0.013, 0.013, 0.105, 10), deep),
+      -0.516,
+      gate - 0.049,
+      0,
+      y,
+    );
+    box(-0.535, y, gate - 0.044, 0.041, 0.093, 0.014, alloy);
+  }
   const width = 0.333;
   barrier(0.411, gate, width, 0.12);
   barrier(-0.53, gate - 0.417, 0.1, 0.86);
@@ -248,12 +323,12 @@ function plaster({ paint, put }: Tools) {
       c.fillStyle = '#fffee08c';
       c.fillRect(x - 0.5, y - 1.2, 2, 1);
     }
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 90; i++) {
       const x = random() * 512,
         y = random() * 512,
         r = 3 + random() * 44;
       const shadow = c.createRadialGradient(x, y, 0, x, y, r);
-      shadow.addColorStop(0, '#4b3e3516');
+      shadow.addColorStop(0, '#4b3e3511');
       shadow.addColorStop(1, '#5a544600');
       c.fillStyle = shadow;
       c.fillRect(x - r, y - r, r * 2, r * 2);
@@ -267,20 +342,29 @@ function plaster({ paint, put }: Tools) {
         color,
         new T.MeshPhongMaterial({
           color,
+          vertexColors: true,
           map: grain,
           bumpMap: grain,
-          bumpScale: 0.0035,
+          bumpScale: 0.005,
           shininess: 5,
           specular: 0x0e0c08,
         }),
       );
     const geometry = new T.BoxGeometry(w, h, d);
-    const { uv, normal } = geometry.attributes;
+    const { uv, normal, position } = geometry.attributes;
+    const tint = new T.BufferAttribute(new Float32Array(uv.count * 3), 3);
     for (let i = 0; i < uv.count; i++) {
       const u = normal.getX(i) ? d : w,
         v = normal.getY(i) ? d : h;
       uv.setXY(i, (x + uv.getX(i) * u) / 1.85, (y + uv.getY(i) * v) / 1.85);
+      // Daylight falls off towards the back of the deep entrance reveal.
+      const depth = Math.min(1, Math.max(0, (front - z - position.getZ(i)) / 0.48));
+      const occlusion = 1 - depth * (normal.getY(i) < 0 ? 0.8 : 0.65);
+      const contact = y + position.getY(i) < street + 0.05 ? 0.62 : 1;
+      const brightness = occlusion * contact;
+      tint.setXYZ(i, brightness, brightness, brightness);
     }
+    geometry.setAttribute('color', tint);
     put(new T.Mesh(geometry, cache.get(color)), x, z, 0, y);
   };
 }
@@ -288,7 +372,7 @@ function plaster({ paint, put }: Tools) {
 function frontage(tools: Tools) {
   const { box, plane, paint } = tools;
   const block = plaster(tools);
-  const peach = 0xffc292,
+  const peach = 0xf7bf99,
     grey = 0x94989c,
     sill = 0xe4d5bd;
   // The doorway is recessed behind the street wall. The office starts half a metre higher.
@@ -367,38 +451,41 @@ function frontage(tools: Tools) {
   plane(0, street + 0.003, front + 0.086, 20, 0.205, shadow).rotation.x = -pi / 2;
   // A soft patch of street shade crosses the sunlit render, above the footpath.
   const cast = paint(768, 768, (c) => {
-    const g = c.createLinearGradient(0, 120, 432, 768);
-    g.addColorStop(0, '#2822379e');
-    g.addColorStop(0.8, '#33233444');
-    g.addColorStop(1, '#33233400');
+    const g = c.createLinearGradient(0, 80, 60, 620);
+    g.addColorStop(0, '#201c2e98');
+    g.addColorStop(0.7, '#251c2c68');
+    g.addColorStop(1, '#3423303a');
+    c.filter = 'blur(3px)';
     c.fillStyle = g;
     c.beginPath();
     c.moveTo(0, 0);
-    c.lineTo(420, 0);
-    c.lineTo(723, 327);
-    c.lineTo(721, 337);
-    c.lineTo(656, 338);
-    c.lineTo(623, 378);
-    c.lineTo(616, 427);
-    c.lineTo(228, 431);
-    c.lineTo(0, 573);
+    c.lineTo(431, 0);
+    c.lineTo(628, 244);
+    c.lineTo(629, 329);
+    c.lineTo(179, 338);
+    c.lineTo(0, 484);
     c.fill();
-    c.strokeStyle = '#23212d4d';
-    c.lineWidth = 3;
-    for (const x of [208, 224, 610]) {
+    c.strokeStyle = '#23212d51';
+    c.lineWidth = 4;
+    for (const x of [141, 152, 529, 580]) {
       c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x + 348, 532);
+      c.moveTo(x, -12);
+      c.lineTo(x + 438, 337);
       c.stroke();
     }
-    c.fillStyle = '#35283933';
-    c.fillRect(43, 163, 720, 7);
+    const wires = c.createLinearGradient(0, 0, 768, 0);
+    wires.addColorStop(0, '#2c203500');
+    wires.addColorStop(0.46, '#2c203513');
+    wires.addColorStop(0.89, '#2c203562');
+    wires.addColorStop(1, '#2c203500');
+    c.fillStyle = wires;
+    for (const y of [209, 248, 286, 332]) c.fillRect(0, y, 768, 7);
   });
   plane(
-    -2.29,
+    -1.72,
     2.148,
-    front + 0.048,
-    4.4,
+    front + 0.154,
+    5.9,
     4.15,
     new T.MeshBasicMaterial({ map: cast, transparent: true, depthWrite: false }),
   );
@@ -444,7 +531,7 @@ function vestibule({ box, plane, put, paint, tiles, barrier }: Tools) {
       c.fillRect(seed % 768, (seed >> 10) % 448, 1.1, 1.6);
     }
   });
-  const plaster = new T.MeshLambertMaterial({ map: wall });
+  const plaster = new T.MeshLambertMaterial({ map: wall, color: 0xd7d4d2 });
   box(-hall, 0.933, gate / 2, 0.14, 3.13, gate, plaster);
   box(hall, -0.321, gate / 2, 0.14, 0.642, gate, plaster);
   box(hall, 0.93, 3.246, 0.163, 3.136, 3.271, plaster);
@@ -468,7 +555,14 @@ function vestibule({ box, plane, put, paint, tiles, barrier }: Tools) {
     c.fillStyle = g;
     c.fillRect(0, 0, 64, 1024);
   });
-  plane(0, 2.49, gate / 2, 1.31, gate, new T.MeshBasicMaterial({ map: slats })).rotation.x = pi / 2;
+  plane(
+    0,
+    2.49,
+    gate / 2,
+    1.31,
+    gate,
+    new T.MeshBasicMaterial({ map: slats, color: 0xd0ceca }),
+  ).rotation.x = pi / 2;
   box(0, 2.053, gate - 0.024, 1.239, 0.854, 0.114, '#dad4ca');
   const cord = '#423f3c';
   box(0, 2.322, 2.718, 0.009, 0.36, 0.009, cord);
@@ -500,7 +594,11 @@ function vestibule({ box, plane, put, paint, tiles, barrier }: Tools) {
   plane(0, 2.03, 2.718, 0.46, 0.46, shade);
   // The tiled landing changes height four times inside, then once at the sidewalk.
   const treads = tiles(1.22, 1.22);
+  treads.color.setHex(0xd6cebd);
   const riser = tiles(1.22, 0.145);
+  riser.map?.repeat.set(1, 0.1189);
+  const inside = riser.clone();
+  inside.color.setHex(0xb6aca0);
   const corner = new T.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
@@ -519,6 +617,20 @@ function vestibule({ box, plane, put, paint, tiles, barrier }: Tools) {
       c.fillRect(0, 0, 256, 64);
     }),
   });
+  // Narrow contact shadows below the lip of each tiled step.
+  const underLip = new T.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    map: paint(256, 64, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, '#221807b5');
+      g.addColorStop(0.32, '#46332119');
+      g.addColorStop(0.77, '#46332100');
+      g.addColorStop(1, '#39292450');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 64);
+    }),
+  });
   for (const [i, end] of steps.entries()) {
     const start = steps[i - 1] ?? 0;
     const base = levels[i],
@@ -526,11 +638,13 @@ function vestibule({ box, plane, put, paint, tiles, barrier }: Tools) {
       d = end - start;
     const w = i === 0 ? 1.36 : 1.22;
     const tile = i === 0 || i === 4 ? tiles(1.22, d) : treads;
+    if (i === 0) tile.color.setHex(0xdbcebb);
     if (tile.map) tile.map.repeat.set(1, Math.max(1, Math.round(d / 0.305)) / 4);
     plane(0, base, end - d / 2, w, d, tile).rotation.x = -pi / 2;
     plane(0, base + 0.002, end - d / 2, 1.222, d, corner).rotation.x = -pi / 2;
-    plane(0, base - rise / 2, end, 1.224, rise, riser);
-    box(0, base - 0.007, end, 1.222, 0.014, 0.014, '#d8cdb5');
+    plane(0, base - rise / 2, end, 1.224, rise, i === 4 ? riser : inside);
+    plane(0, base - rise / 2, end + 0.001, 1.224, rise, underLip);
+    box(0, base - 0.007, end, 1.222, 0.014, 0.014, '#b9aa93');
     box(0, base - rise + 0.005, end, 1.222, 0.01, 0.014, '#72604f');
   }
   for (const x of [-0.59, 0.59])

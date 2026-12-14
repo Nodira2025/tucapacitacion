@@ -36,7 +36,7 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
     ['Aula 1', 'Clases teóricas'],
     ['Aula 2', 'Informática'],
     ['Aula 3', 'Taller técnico'],
-    ['Aula 4', 'Barbería y peluquería'],
+    ['Aula 4', 'Aula estándar'],
     ['Baño', ''],
     ['Secretaría', ''],
   ]) {
@@ -47,6 +47,8 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   }
   await page.locator('#plan-btn').click();
   const passage = page.locator('#plan').getByRole('button',{name:'Pasillo'});
+  await expect(page.locator('#plan [data-room="4"]')).toContainText('Aula estándar');
+  await expect(page.locator('#plan')).not.toContainText('Barbería');
   const hall = await passage.boundingBox();
   for (let i = 0; i <= 5; i++) {
     const room = await page.locator('#plan [data-room="' + i + '"]').boundingBox();

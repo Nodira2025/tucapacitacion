@@ -1,5 +1,5 @@
-import { PCFShadowMap, PlaneGeometry, SpotLight, type Scene, type WebGLRenderer } from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
+import { PCFShadowMap, PointLight, SpotLight, type Scene, type WebGLRenderer } from 'three';
+import { contactShading } from './contact';
 import type { buildInstitute } from './institute';
 import { hall, rooms, roomZ, startRoom, bathroomBack } from './places';
 
@@ -12,12 +12,16 @@ export function tourLighting(
   // Only the occupied space needs a shadow pass. The lights and furniture
   // are fixed, so a camera move never requires another shadow map.
   const spot = new SpotLight(0xfff9e9, 0, 6.8, 1.21, 0.29, 1.12);
+  // Diffuse light bounced off the walls behind the tubes. One shared light
+  // follows the occupied room without introducing a second shadow pass.
+  const bounce = new PointLight(0xfff8ee, 0, 3.9, 1.25);
+  scene.add(bounce);
   spot.castShadow = true;
   spot.shadow.mapSize.set(1024, 1024);
   spot.shadow.camera.near = 0.25;
   spot.shadow.normalBias = 0.008;
   spot.shadow.bias = -0.00025;
-  spot.shadow.radius = 2.3;
+  spot.shadow.radius = 3.6;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -30,24 +34,10 @@ export function tourLighting(
   sun.shadow.bias = -0.00028;
   sun.shadow.radius = 2.5;
   scene.add(spot, spot.target, sun.target);
-  const salon = rooms.findIndex((r) => r.kind === 'salon');
-  // An ordinary silver backing stays in place on GPUs without a float target.
-  const mirror = renderer.extensions.has('EXT_color_buffer_float')
-    ? new Reflector(new PlaneGeometry(2.265, 1.085), {
-        color: 0xb4b7b6,
-        textureWidth: 640,
-        textureHeight: 448,
-        multisample: 0,
-        clipBias: 0.001,
-      })
-    : null;
-  if (mirror) {
-    mirror.position.set(hall + 2.15, 1.587, roomZ(salon) + 2.398);
-    mirror.rotation.y = Math.PI;
-    scene.add(mirror);
-  }
+  const contact = contactShading(renderer);
   let previous = -1;
   return {
+    render: contact.render,
     visit(current: number, eye?: { x: number; z: number }) {
       // The wall is 14 cm deep. From an oblique angle its jambs completely
       // hide a distant interior, even if it is inside the camera frustum.
@@ -69,14 +59,14 @@ export function tourLighting(
       world.restroom.visible = bath || (hallway && Math.abs(z - doors[5].z) < 9);
       if (previous === current) return;
       previous = current;
-      if (mirror) mirror.visible = current === salon + 1;
       const room = rooms[current - 1];
-      hemi.intensity = room ? 1.99 : bath ? 1.96 : reception ? 1.86 : 2.12;
-      sun.intensity = room ? 0.71 : bath ? 0.46 : reception ? 2.4 : 2.8;
-      fill.intensity = room ? 0.68 : 0.55;
+      hemi.intensity = room ? 1.48 : bath ? 1.74 : reception ? 1.66 : 2.12;
+      sun.intensity = room ? 0.39 : bath ? 0.27 : reception ? 2.58 : 2.8;
+      fill.intensity = room ? 0.46 : 0.55;
       sun.castShadow = hallway || reception;
       spot.castShadow = !hallway;
-      spot.intensity = room ? 3.85 : bath ? 2.55 : reception ? 2.65 : 0;
+      spot.intensity = room ? 4.55 : bath ? 2.64 : reception ? 2.92 : 0;
+      bounce.intensity = 0;
       if (bath) {
         spot.color.setHex(0xf9ffff);
         spot.position.set(hall + 1.32, 2.34, bathroomBack - 2.075);
@@ -88,16 +78,24 @@ export function tourLighting(
       } else if (room) {
         spot.color.setHex(room.ceiling === 'sand' || room.ceiling === 'wood' ? 0xfff7e3 : 0xf4f7ff);
         const z = roomZ(current - 1);
-        spot.position.set(hall + (room.kind === 'salon' ? 2.24 : 3.18), 2.708, z - 0.15);
+        const workshop = room.kind === 'workshop';
+        if (workshop) {
+          bounce.position.set(hall + 4.39, 2.54, z + 0.39);
+          bounce.intensity = 0.87;
+        } else if (room.kind === 'standard') {
+          bounce.position.set(hall + 1.98, 2.46, z + 1.94);
+          bounce.intensity = 0.67;
+        }
+        spot.position.set(hall + (workshop ? 2.18 : 3.18), 2.708, z - (workshop ? 0.81 : 0.15));
         spot.target.position.set(hall + 2.5, 0, z);
       }
       renderer.shadowMap.needsUpdate = true;
     },
     dispose() {
+      contact.dispose();
       sun.shadow.dispose();
+      bounce.dispose();
       spot.dispose();
-      mirror?.dispose();
-      mirror?.geometry.dispose();
     },
   };
 }

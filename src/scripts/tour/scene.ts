@@ -26,7 +26,7 @@ export async function startTour(
   const { obstacles, posters, doors } = world;
   const lighting = tourLighting(scene, renderer, world);
   // In portrait, look a little further into the room so the teaching wall,
-  // posters and mirror are in view even before the visitor starts dragging.
+  // and posters are in view even before the visitor starts dragging.
   function viewpoint(target: (typeof places)[number]) {
     if (canvas.clientWidth / canvas.clientHeight >= 0.82) return target;
     if (target === places[0]) return { ...target, yaw: -2.01, pitch: -0.132 };
@@ -40,8 +40,8 @@ export async function startTour(
       };
     if (target === places[1])
       return { ...target, z: target.z - 0.29, yaw: -Math.PI / 2 - 0.224, pitch: -0.158 };
-    if (target === places[2] || target === places[3]) return { ...target, pitch: -0.156 };
-    if (target === places[4]) return { ...target, yaw: -Math.PI / 2 - 0.49, pitch: -0.182 };
+    if (target === places[2] || target === places[3] || target === places[4])
+      return { ...target, pitch: -0.156 };
     return target;
   }
   const navigation = navigate(canvas, camera, obstacles, places[startRoom], (ray) => {
@@ -124,7 +124,7 @@ export async function startTour(
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    renderer.render(scene, camera);
+    lighting.render(scene, camera);
     doors.forEach((door, i) => {
       const link = entrances[i];
       const gate = i === 0 && camera.position.z > receptionDepth - 0.82;

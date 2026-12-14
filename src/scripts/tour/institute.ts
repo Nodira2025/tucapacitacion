@@ -51,6 +51,34 @@ function label(words: string, ink: string, bg: string, aspect: number) {
     }),
   );
 }
+// Blend several scales of the same seeded grain into plaster and glazed clay.
+// Noise is created once on load, never on a camera move.
+function patina(c: Brush, random: () => number, amount: number) {
+  const field = document.createElement('canvas');
+  field.width = field.height = 128;
+  const ctx = field.getContext('2d')!;
+  const data = ctx.createImageData(128, 128);
+  for (let n = 0; n < data.data.length; n += 4) {
+    const sample = 255 * random();
+    data.data[n] = sample;
+    data.data[n + 1] = sample * 0.97;
+    data.data[n + 2] = sample * 0.9;
+    data.data[n + 3] = 255;
+  }
+  ctx.putImageData(data, 0, 0);
+  c.save();
+  c.globalCompositeOperation = 'soft-light';
+  for (const [scale, weight] of [
+    [17, 0.17],
+    [42, 0.14],
+    [88, 0.11],
+    [128, 0.09],
+  ]) {
+    c.globalAlpha = amount * weight;
+    c.drawImage(field, 0, 0, scale, scale, 0, 0, c.canvas.width, c.canvas.height);
+  }
+  c.restore();
+}
 function shade(width: number, height: number) {
   return paint(width, height, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, height);
@@ -84,41 +112,66 @@ function shade(width: number, height: number) {
       c.fillStyle = patch;
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    // Worn enamel at chair height, with light texture over the rest of the wall.
+    for (let i = 0; i < 260; i++) {
+      const x = random() * width,
+        y = height * (0.66 + random() * 0.29);
+      c.strokeStyle = random() < 0.75 ? '#44342517' : '#ffffff6b';
+      c.lineWidth = 0.3 + random() * 1.45;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + random() * 11, y - 3 + random() * 6);
+      c.stroke();
+    }
+    patina(c, random, 0.85);
     const plaster = c.getImageData(0, 0, width, height);
     for (let i = 0; i < plaster.data.length; i += 4) {
-      const value = (random() - 0.5) * 11;
+      const value = (random() - 0.5) * 17;
       for (let j = 0; j < 3; j++) plaster.data[i + j] += value;
     }
     c.putImageData(plaster, 0, 0);
   });
 }
-function tiles(width: number, length: number) {
+function ceramicFloor() {
   let seed = 41;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const texture = paint(1024, 1024, (c) => {
     const size = 256;
     for (let x = 0; x < 1024; x += size)
       for (let y = 0; y < 1024; y += size) {
-        const shift = Math.floor(random() * 9);
+        const shift = Math.floor(random() * 14);
         const g = c.createLinearGradient(x, y, x + size, y + size);
-        g.addColorStop(0, 'rgb(' + (220 - shift) + ',' + (204 - shift) + ',' + (171 - shift) + ')');
-        g.addColorStop(1, 'rgb(' + (237 - shift) + ',' + (222 - shift) + ',' + (192 - shift) + ')');
+        g.addColorStop(0, 'rgb(' + (211 - shift) + ',' + (197 - shift) + ',' + (168 - shift) + ')');
+        g.addColorStop(1, 'rgb(' + (228 - shift) + ',' + (213 - shift) + ',' + (180 - shift) + ')');
         c.fillStyle = g;
         c.fillRect(x, y, size, size);
-        c.fillStyle = '#85745b';
+        c.fillStyle = '#675c4b';
         c.fillRect(x, y, 3.3, size);
         c.fillRect(x, y, size, 3.3);
         c.fillStyle = '#fff6e3';
         c.fillRect(x + 3.3, y + 3.3, 1, size - 3.3);
         c.fillRect(x + 3.3, y + 3.3, size - 3.3, 1);
-        c.fillStyle = '#64564122';
+        c.fillStyle = '#37281733';
+        c.fillRect(x + size - 1.3, y, 1.3, size);
+        c.fillRect(x, y + size - 1.3, size, 1.3);
+        c.fillStyle = '#64564133';
         for (let i = 0; i < 2350; i++)
           c.fillRect(x + size * random(), y + size * random(), random() * 2, 0.9);
       }
+    patina(c, random, 0.81);
   });
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.repeat.set(width / 1.56, length / 1.56);
-  return new T.MeshPhongMaterial({ map: texture, shininess: 48, specular: 0x41403c });
+  return (width: number, length: number) => {
+    const map = texture.clone();
+    map.repeat.set(width / 1.56, length / 1.56);
+    return new T.MeshPhongMaterial({
+      map,
+      bumpMap: map,
+      bumpScale: 0.0013,
+      shininess: 53,
+      specular: 0x484741,
+    });
+  };
 }
 
 // Static furniture shares geometries. Batch by material per room for frustum culling.
@@ -135,7 +188,8 @@ function batch(room: T.Group) {
   for (const [mat, shapes] of batches) {
     const g = shapes.length === 1 ? shapes[0] : mergeGeometries(shapes);
     const surface = new T.Mesh(g, mat);
-    surface.castShadow = !mat.transparent && mat instanceof T.MeshPhongMaterial;
+    surface.castShadow =
+      !mat.transparent && mat instanceof T.MeshPhongMaterial && !mat.userData.backdrop;
     surface.receiveShadow = !mat.transparent;
     room.add(surface);
     if (shapes.length > 1) shapes.forEach((s) => s.dispose());
@@ -161,7 +215,15 @@ export async function buildInstitute(scene: T.Scene) {
     if (!mats.has(value)) mats.set(value, new T.MeshLambertMaterial({ color: value }));
     return mats.get(value)!;
   }
-  const wallPaint = new T.MeshLambertMaterial({ map: shade(1024, 640) });
+  const plaster = shade(1024, 640);
+  const wallPaint = new T.MeshPhongMaterial({
+    map: plaster,
+    bumpMap: plaster,
+    bumpScale: 0.00085,
+    specular: 0x0e0d0b,
+    shininess: 10,
+  });
+  wallPaint.userData.backdrop = true;
   const hallPaint = new T.MeshBasicMaterial({ map: wallPaint.map, vertexColors: true });
   const boxShape = new T.BoxGeometry(),
     panelShape = new T.PlaneGeometry();
@@ -216,6 +278,7 @@ export async function buildInstitute(scene: T.Scene) {
   const outside = hall + depth;
   const midZ = (receptionDepth + corridorEnd) / 2;
   const length = receptionDepth - corridorEnd;
+  const tiles = ceramicFloor();
   const floor = plane(center, 0, midZ, depth, length, tiles(depth, length));
   floor.rotation.x = -PI / 2;
   box(center, height + 0.05, midZ, depth, 0.1, length, '#fffefb');
@@ -261,7 +324,7 @@ export async function buildInstitute(scene: T.Scene) {
       ? index === 0
         ? 1.27
         : 0.94
-      : classroom.kind === 'class' || classroom.kind === 'salon'
+      : classroom.kind === 'class' || classroom.kind === 'standard'
         ? 1.42
         : 1.11;
     const trim = '#242327';

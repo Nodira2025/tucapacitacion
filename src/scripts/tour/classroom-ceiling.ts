@@ -181,7 +181,7 @@ export function createCeiling(style: Style): T.Group {
     add(rod, lit, -1.18, 2.941, -1.9, 0.114, 0.013, 0.114);
   }
   if (style === 'wood' || style === 'annex') {
-    // Two fluorescent strips on the teaching wall or one over the salon mirror.
+    // Fluorescent tubes above the whiteboard or along the side wall.
     const strip = new T.Group();
     group.add(strip);
     const side = style === 'annex';
