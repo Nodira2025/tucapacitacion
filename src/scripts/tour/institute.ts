@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFurniture } from './furniture';
-import { createSalon } from './salon';
-import { createWorkshop } from './workshop';
+import { createClassrooms } from './classrooms';
 import {
   hall,
   depth,
@@ -10,6 +9,7 @@ import {
   receptionDepth,
   entranceZ,
   rooms,
+  roomZ,
   bathroomBack,
   corridorEnd,
   places,
@@ -50,8 +50,8 @@ function shade(width: number, height: number) {
   return paint(width, height, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, '#b9babb');
-    sky.addColorStop(0.12, '#f5f3ed');
-    sky.addColorStop(0.48, '#fffefa');
+    sky.addColorStop(0.12, '#f6f6f5');
+    sky.addColorStop(0.48, '#ffffff');
     sky.addColorStop(0.92, '#e4e0d9');
     sky.addColorStop(1, '#aca89f');
     c.fillStyle = sky;
@@ -63,6 +63,28 @@ function shade(width: number, height: number) {
     }
     c.fillStyle = sides;
     c.fillRect(0, 0, width, height);
+    // Under the classroom lights, painted plaster has a slight grain, and
+    // the washable lower band is a touch warmer than the rest of the wall.
+    c.fillStyle = '#c3b7a82b';
+    c.fillRect(0, height * 0.625, width, height * 0.375);
+    let seed = 763;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) {
+      const x = width * random(),
+        y = height * random(),
+        r = 4 + random() * 36;
+      const patch = c.createRadialGradient(x, y, 0, x, y, r);
+      patch.addColorStop(0, '#675e500c');
+      patch.addColorStop(1, '#675e5000');
+      c.fillStyle = patch;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const plaster = c.getImageData(0, 0, width, height);
+    for (let i = 0; i < plaster.data.length; i += 4) {
+      const value = (random() - 0.5) * 11;
+      for (let j = 0; j < 3; j++) plaster.data[i + j] += value;
+    }
+    c.putImageData(plaster, 0, 0);
   });
 }
 function tiles(width: number, length: number) {
@@ -74,24 +96,24 @@ function tiles(width: number, length: number) {
       for (let y = 0; y < 1024; y += size) {
         const shift = Math.floor(random() * 9);
         const g = c.createLinearGradient(x, y, x + size, y + size);
-        g.addColorStop(0, 'rgb(' + (231 - shift) + ',' + (213 - shift) + ',' + (182 - shift) + ')');
-        g.addColorStop(1, 'rgb(' + (244 - shift) + ',' + (228 - shift) + ',' + (196 - shift) + ')');
+        g.addColorStop(0, 'rgb(' + (220 - shift) + ',' + (204 - shift) + ',' + (171 - shift) + ')');
+        g.addColorStop(1, 'rgb(' + (237 - shift) + ',' + (222 - shift) + ',' + (192 - shift) + ')');
         c.fillStyle = g;
         c.fillRect(x, y, size, size);
-        c.fillStyle = '#a7987f';
-        c.fillRect(x, y, 2, size);
-        c.fillRect(x, y, size, 2);
+        c.fillStyle = '#85745b';
+        c.fillRect(x, y, 3.3, size);
+        c.fillRect(x, y, size, 3.3);
         c.fillStyle = '#fff6e3';
-        c.fillRect(x + 2, y + 2, 1, size - 2);
-        c.fillRect(x + 2, y + 2, size - 2, 1);
+        c.fillRect(x + 3.3, y + 3.3, 1, size - 3.3);
+        c.fillRect(x + 3.3, y + 3.3, size - 3.3, 1);
         c.fillStyle = '#64564122';
         for (let i = 0; i < 2350; i++)
           c.fillRect(x + size * random(), y + size * random(), random() * 2, 0.9);
       }
   });
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.repeat.set(width / 1.8, length / 1.8);
-  return new T.MeshPhongMaterial({ map: texture, shininess: 35, specular: 0x292621 });
+  texture.repeat.set(width / 1.56, length / 1.56);
+  return new T.MeshPhongMaterial({ map: texture, shininess: 48, specular: 0x41403c });
 }
 
 // Static furniture shares geometries. Batch by material per room for frustum culling.
@@ -107,7 +129,10 @@ function batch(room: T.Group) {
   room.clear();
   for (const [mat, shapes] of batches) {
     const g = shapes.length === 1 ? shapes[0] : mergeGeometries(shapes);
-    room.add(new T.Mesh(g, mat));
+    const surface = new T.Mesh(g, mat);
+    surface.castShadow = !mat.transparent && mat instanceof T.MeshPhongMaterial;
+    surface.receiveShadow = !mat.transparent;
+    room.add(surface);
     if (shapes.length > 1) shapes.forEach((s) => s.dispose());
   }
 }
@@ -131,7 +156,7 @@ export async function buildInstitute(scene: T.Scene) {
     if (!mats.has(value)) mats.set(value, new T.MeshLambertMaterial({ color: value }));
     return mats.get(value)!;
   }
-  const wallPaint = new T.MeshLambertMaterial({ map: shade(512, 256) });
+  const wallPaint = new T.MeshLambertMaterial({ map: shade(1024, 640) });
   const boxShape = new T.BoxGeometry(),
     panelShape = new T.PlaneGeometry();
   const height = 3;
@@ -326,8 +351,11 @@ export async function buildInstitute(scene: T.Scene) {
   // All openings are in the right wall of the same narrow corridor.
   const doors: { x: number; z: number; width: number }[] = [];
   function doorway(index: number, back: number, size: number) {
-    const edge = 0.315,
-      aperture = 1.11;
+    const classroom = rooms[index - 1];
+    const aperture =
+      classroom && (classroom.kind === 'class' || classroom.kind === 'salon') ? 1.42 : 1.11;
+    const edge = classroom ? size / 2 - classroom.door - aperture / 2 : 0.315;
+    const trim = classroom ? '#222123' : doorPaint;
     const z = back - edge - aperture / 2;
     doors[index] = { x: hall - 0.095, z, width: aperture - 0.06 };
     wall(hall, back - edge / 2, 0.14, edge);
@@ -335,8 +363,8 @@ export async function buildInstitute(scene: T.Scene) {
     wall(hall, back - size + rest / 2, 0.14, rest);
     box(hall, 2.62, z, 0.14, 0.76, aperture + 0.004, '#f6f5f1');
     for (const sign of [-1, 1])
-      box(hall, 1.12, z + (sign * aperture) / 2, 0.175, 2.24, 0.045, doorPaint);
-    box(hall, 2.24, z, 0.175, 0.058, aperture + 0.045, doorPaint);
+      box(hall, 1.12, z + (sign * aperture) / 2, 0.175, 2.24, 0.045, trim);
+    box(hall, 2.24, z, 0.175, 0.058, aperture + 0.045, trim);
     const name = places[index].name.toUpperCase();
     if (index !== 0)
       plane(hall - 0.074, 2.51, z, 1.02, 0.245, label(name, frame, white, 4.16), -PI / 2);
@@ -344,12 +372,12 @@ export async function buildInstitute(scene: T.Scene) {
     const badge = reception ? 'SECRETARÍA' : index === 5 ? 'BAÑO' : String(index);
     const width = reception ? 0.615 : 0.36;
     const x = hall - 0.06 - width / 2;
-    box(x, 2.12, z - 0.644, width, reception ? 0.2 : 0.29, 0.035, doorPaint);
+    box(x, 2.12, z - aperture / 2 - 0.09, width, reception ? 0.2 : 0.29, 0.035, doorPaint);
     for (const sign of [-1, 1]) {
       plane(
         x,
         2.12,
-        z - 0.644 + sign * 0.019,
+        z - aperture / 2 - 0.09 + sign * 0.019,
         width - 0.006,
         reception ? 0.194 : 0.284,
         label(badge, frame, white, reception ? 3.2 : 1.24),
@@ -360,7 +388,7 @@ export async function buildInstitute(scene: T.Scene) {
       plane(
         hall - 0.076,
         1.56,
-        z - 1.47,
+        z - aperture / 2 - 0.92,
         1.25,
         0.232,
         label(places[index].title, frame, white, 5.4),
@@ -379,108 +407,15 @@ export async function buildInstitute(scene: T.Scene) {
   doorway(5, bathroomBack, bathroomBack - corridorEnd);
   finish();
 
-  const tv = screen(
-    paint(896, 504, (c) => {
-      const g = c.createLinearGradient(0, 0, 896, 504);
-      g.addColorStop(0, '#051435');
-      g.addColorStop(1, '#2a4eaa');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 896, 504);
-      c.fillStyle = white;
-      c.font = 'bold 56px Arial';
-      c.fillText('Tu Capacitación', 53, 106);
-      c.font = '29px Arial';
-      c.fillText('Aula digital', 54, 159);
-      ['#d73e58', '#3f97cb', '#7358c0', '#ec8954', '#3aafa5'].forEach((color, i) => {
-        c.fillStyle = color;
-        c.fillRect(48 + i * 161, 236, 148, 110);
-        c.fillStyle = 'white';
-        c.font = '51px Arial';
-        c.textAlign = 'center';
-        c.fillText(['▶', '▤', '✎', '☀', '♪'][i], 121 + i * 161, 311);
-        c.fillStyle = '#c3dafa44';
-        c.fillRect(48 + i * 161, 373, 134, 9);
-      });
-    }),
-  );
   const silver = '#9da4ae';
-
   const interiors: T.Group[] = [];
-  for (const [i, { kind }] of rooms.entries()) {
-    const back = -i * depth,
-      cx = center,
-      front = back - depth + 0.145;
-    lamp(cx - 1.03, back - depth / 2);
-    lamp(cx + 1.03, back - depth / 2);
-    if (kind === 'salon' || kind === 'workshop') {
-      const interior = kind === 'salon' ? createSalon() : createWorkshop();
-      put(interior.group, cx, back);
-      for (const { x, z, w, d } of interior.obstacles) barrier(cx + x, back + z, w, d);
-      interiors.push(room);
-      finish();
-      continue;
-    }
-    const computer = kind === 'computer';
-    for (const off of [-1.34, 1.34]) {
-      for (const z of [-2.12, -3.435]) {
-        const x = cx + off;
-        put(computer ? furniture.studentDesk() : furniture.studyTable(), x, back + z);
-        for (const u of [-0.414, 0.414]) put(furniture.blackChair(), x + u, back + z + 0.51, PI);
-        barrier(x, back + z + 0.24, 1.67, 1.115);
-        footprint(x, back + z + 0.19, 2.72, 1.73);
-      }
-    }
-    put(computer ? furniture.teacherDesk() : furniture.teachingTable(), cx - 1.34, back - 4.25, PI);
-    put(furniture.blackChair(), cx - 1.34, back - 4.66);
-    barrier(cx - 1.34, back - 4.44, 1.48, 0.97);
-    box(cx - 1.33, 1.72, front, 1.28, 0.76, 0.124, '#14171f');
-    plane(cx - 1.33, 1.72, front + 0.064, 1.227, 0.69, tv);
-    put(furniture.wallFan(), cx - 1.33, front, 0, 2.545);
-    const board = screen(
-      paint(1280, 580, (c) => {
-        const grad = c.createLinearGradient(300, 0, 600, 580);
-        grad.addColorStop(0, '#f6f9f6');
-        grad.addColorStop(0.48, '#ffffff');
-        grad.addColorStop(1, '#eff3ed');
-        c.fillStyle = grad;
-        c.fillRect(0, 0, 1280, 580);
-        c.fillStyle = '#385a95';
-        c.font = 'italic 63px cursive';
-        c.fillText('¡Bienvenidos al aula ' + (i + 1) + '!', 68, 125);
-        c.fillStyle = '#ef6467';
-        c.fillRect(68, 148, 632, 4);
-        c.font = 'italic 41px cursive';
-        c.fillStyle = '#4c5a64';
-        (computer
-          ? ['01   Archivos y carpetas', '02   Documentos', '03   Planillas de cálculo']
-          : ['01   Presentación', '02   Práctica en equipo', '03   Consultas']
-        ).forEach((t, j) => c.fillText(t, 98, 252 + j * 93));
-        c.lineWidth = 6;
-        c.strokeStyle = '#407ba7';
-        c.beginPath();
-        c.moveTo(792, 347);
-        c.lineTo(961, 246);
-        c.lineTo(1107, 389);
-        c.closePath();
-        c.stroke();
-        for (const [x, y, color] of [
-          [792, 347, '#e87872'],
-          [961, 246, '#79b2c6'],
-          [1107, 389, '#eba551'],
-        ] as const) {
-          c.fillStyle = color;
-          c.beginPath();
-          c.arc(x, y, 46, 0, PI * 2);
-          c.fill();
-        }
-      }),
-    );
-    box(cx + 0.715, 1.69, front, 2.5, 1.156, 0.075, silver);
-    plane(cx + 0.715, 1.69, front + 0.039, 2.45, 1.11, board);
-    box(cx + 0.715, 1.115, front + 0.063, 2.46, 0.026, 0.1, silver);
-    box(cx + 1.6, 1.153, front + 0.076, 0.169, 0.055, 0.058, frame);
-    box(cx + 0.42, 1.144, front + 0.07, 0.146, 0.024, 0.025, '#344bab');
-    plane(cx, 1.78, back - 0.086, 1.44, 0.47, logo, PI);
+  const buildRoom = createClassrooms(furniture);
+  for (const [i, config] of rooms.entries()) {
+    const interior = buildRoom(config);
+    // The photographs face into each room from the hall. Rotate the complete
+    // model and its collision boxes together so each whiteboard faces the door.
+    put(interior.group, hall, roomZ(i), -PI / 2);
+    for (const { x, z, w, d } of interior.obstacles) barrier(hall - z, roomZ(i) + x, d, w);
     interiors.push(room);
     finish();
   }
@@ -524,5 +459,5 @@ export async function buildInstitute(scene: T.Scene) {
   box(1.06, 1.16, bathroomBack - 1.2, 0.043, 0.5, 0.4, '#85adbe');
   for (const obj of room.children) obj.position.x += bathX;
   finish();
-  return { obstacles, posters, interiors, doors };
+  return { obstacles, posters, interiors, doors, hemi, sun, fill };
 }

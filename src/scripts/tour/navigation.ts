@@ -54,7 +54,8 @@ function floorPlan(obstacles: Barrier[]) {
 
   // Small, static grid with a blocked border. Flooding four neighbours avoids
   // diagonal corner cuts. Exact segment tests below remove the grid staircase.
-  const step = 0.15;
+  // Leave a connected path through the narrower aisles beside the benches.
+  const step = 0.075;
   const cols = Math.floor((maxX - minX) / step) + 3;
   const rows = Math.floor((maxZ - minZ) / step) + 3;
   const free = new Uint8Array(rows * cols);

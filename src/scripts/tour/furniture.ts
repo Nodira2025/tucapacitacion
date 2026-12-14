@@ -11,7 +11,6 @@ import {
   PlaneGeometry,
   Shape,
   ShapeGeometry,
-  SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
@@ -200,8 +199,7 @@ export function createFurniture() {
     plane = new PlaneGeometry();
   const tube = new CylinderGeometry(1, 1, 1, 8),
     tapered = new CylinderGeometry(1, 0.63, 1, 9);
-  const round = new CylinderGeometry(1, 1, 1, 24),
-    oval = new SphereGeometry(1, 12, 8);
+  const round = new CylinderGeometry(1, 1, 1, 24);
   const up = new Vector3(0, 1, 0),
     delta = new Vector3();
   const signs = [-1, 1];
@@ -285,43 +283,10 @@ export function createFurniture() {
     box(lid, silver, 0.043, 0.012, 0.001, 0, 0.105, -0.005);
   }
 
-  function studentDesk(withComputers = true) {
+  function notebook(screen: number) {
     const g = new Group();
-    shade(g, 2.06, 1.03);
-    box(g, graphite, 1.65, 0.029, 0.62, 0, 0.7355, 0);
-    box(g, black, 1.643, 0.018, 0.614, 0, 0.719, 0);
-    for (const s of signs) {
-      for (const t of signs) {
-        const x = 0.766 * s,
-          z = 0.254 * t;
-        box(g, black, 0.037, 0.722, 0.037, x, 0.361, z);
-        box(g, graphite, 0.04, 0.023, 0.04, x, 0.0115, z);
-        shade(g, 0.2, 0.17, x, z);
-      }
-      box(g, black, 0.032, 0.053, 0.5, 0.766 * s, 0.68, 0);
-      box(g, black, 0.032, 0.032, 0.5, 0.766 * s, 0.19, 0);
-      box(g, black, 1.53, 0.053, 0.032, 0, 0.68, 0.254 * s);
-    }
-    box(g, black, 1.53, 0.032, 0.03, 0, 0.19, -0.254);
-    if (!withComputers) {
-      for (const sign of signs) {
-        const x = sign * 0.41,
-          z = sign * 0.055;
-        box(g, sign > 0 ? blue : red, 0.251, 0.013, 0.327, x, 0.757, z);
-        box(g, white, 0.236, 0.011, 0.315, x, 0.768, z);
-        flat(g, print.paper, 0.226, 0.301, x, 0.774, z);
-        rod(
-          g,
-          sign > 0 ? red : blue,
-          0.006,
-          [x + 0.085, 0.784, z + 0.115],
-          [x + 0.026, 0.784, z - 0.027],
-        );
-      }
-      return g;
-    }
-    laptop(g, -0.414, 0.023, 0.02, 0);
-    laptop(g, 0.414, 0.003, -0.047, 1);
+    laptop(g, 0, 0, 0, screen);
+    g.position.y = 0.01;
     return g;
   }
 
@@ -357,39 +322,6 @@ export function createFurniture() {
     box(g, mat, width - 0.14, 0.39, 0.026, 0, 0.521, -depth / 2 + 0.076);
     return g;
   }
-  function teacherDesk(withComputer = true) {
-    const g = officeDesk(1.4, 0.65, graphite);
-    // Drawer fronts and inset pulls.
-    box(g, black, 0.345, 0.425, 0.522, -0.455, 0.501, -0.006);
-    for (let i = 0; i < 3; i++) {
-      box(g, graphite, 0.34, 0.136, 0.017, -0.455, 0.641 - i * 0.142, 0.263);
-      box(g, silver, 0.118, 0.01, 0.016, -0.455, 0.66 - i * 0.142, 0.276);
-    }
-    if (withComputer) {
-      shade(g, 0.42, 0.34, 0, -0.143, 0.751);
-      box(g, black, 0.245, 0.017, 0.155, 0, 0.759, -0.143);
-      box(g, graphite, 0.06, 0.24, 0.044, 0, 0.872, -0.17);
-      box(g, black, 0.498, 0.298, 0.027, 0, 1.006, -0.136);
-      mesh(g, print.screens[2], print.material, 0, 1.011, -0.121).scale.set(0.476, 0.268, 1);
-      box(g, black, 0.409, 0.016, 0.133, 0, 0.759, 0.119);
-      const keys = print.keyboard.clone();
-      const uv = keys.getAttribute('uv');
-      for (let i = 0; i < uv.count; i++) if (uv.getY(i) < 0.5) uv.setY(i, 1 - 470 / 1024);
-      flat(g, keys, 0.405, 0.13, 0, 0.768, 0.119);
-      box(g, black, 0.166, 0.002, 0.182, 0.314, 0.751, 0.114);
-      mesh(g, oval, graphite, 0.311, 0.759, 0.12).scale.set(0.035, 0.021, 0.056);
-    } else {
-      for (let i = 0; i < 3; i++) {
-        box(g, i === 1 ? red : blue, 0.226, 0.032, 0.31, 0.095, 0.767 + i * 0.035, -0.02);
-        box(g, white, 0.219, 0.023, 0.305, 0.101, 0.768 + i * 0.035, -0.02);
-      }
-    }
-    stationery(g, 0.484, -0.186);
-    box(g, blue, 0.22, 0.014, 0.302, -0.447, 0.757, 0.051);
-    flat(g, print.paper, 0.21, 0.29, -0.447, 0.765, 0.051);
-    rod(g, red, 0.005, [-0.41, 0.772, 0.087], [-0.379, 0.772, -0.058]);
-    return g;
-  }
   function receptionDesk() {
     const g = officeDesk(1.6, 0.72, white);
     laptop(g, 0.025, 0.064, -0.05, 2);
@@ -416,40 +348,6 @@ export function createFurniture() {
     return g;
   }
 
-  function blackChair() {
-    const g = new Group();
-    shade(g, 0.71, 0.68);
-    const seat = shell(
-      [
-        [0.436, 0.207, 0.17, 0, 0],
-        [0.452, 0.199, 0.201, 0.004, 0],
-        [0.458, 0.163, 0.211, 0.008, 0],
-        [0.444, -0.04, 0.21, 0.015, 0],
-        [0.449, -0.142, 0.2, 0.01, 0],
-        [0.451, -0.17, 0.164, 0, 0],
-      ],
-      0.031,
-    );
-    mesh(g, seat, graphite, 0, 0, 0);
-    for (const s of signs) {
-      const x = s * 0.19;
-      rod(g, black, 0.013, [x, 0.012, 0.195], [x, 0.42, 0.147]);
-      rod(g, black, 0.013, [x, 0.012, -0.203], [x, 0.419, -0.14]);
-      rod(g, black, 0.013, [x, 0.416, -0.14], [x, 0.823, -0.203]);
-      rod(g, black, 0.013, [x, 0.414, -0.145], [x, 0.414, 0.157]);
-      rod(g, black, 0.01, [-0.19, 0.41, s * 0.136], [0.19, 0.41, s * 0.136]);
-      for (const z of [0.195, -0.203]) {
-        rod(g, graphite, 0.014, [x, 0, z], [x, 0.02, z]);
-        shade(g, 0.118, 0.118, x, z);
-      }
-    }
-    // The institute's tubular chairs have four slender, curved cross rails.
-    const rail = new TorusGeometry(0.36, 0.009, 5, 6, 1.12);
-    rail.rotateZ(Math.PI * 1.5 - 0.56);
-    rail.rotateX(Math.PI / 2);
-    for (let i = 0; i < 4; i++) mesh(g, rail, black, 0, 0.585 + i * 0.076, 0.138 - i * 0.012);
-    return g;
-  }
   function eamesChair() {
     const g = new Group();
     shade(g, 0.72, 0.72);
@@ -566,12 +464,8 @@ export function createFurniture() {
     return () => (template ??= build()).clone();
   }
   return {
-    studentDesk: repeated(studentDesk),
-    studyTable: repeated(() => studentDesk(false)),
-    teachingTable: repeated(() => teacherDesk(false)),
-    teacherDesk: repeated(teacherDesk),
+    notebook,
     receptionDesk: repeated(receptionDesk),
-    blackChair: repeated(blackChair),
     eamesChair: repeated(eamesChair),
     waitingChair: repeated(waitingChair),
     wallFan: repeated(wallFan),

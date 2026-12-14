@@ -1,7 +1,8 @@
-import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { MathUtils, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { buildInstitute } from './institute';
+import { tourLighting } from './lighting';
 import { navigate } from './navigation';
-import { places, roomAt, startRoom } from './places';
+import { hall, places, roomAt, startRoom } from './places';
 
 export async function startTour(
   canvas: HTMLCanvasElement,
@@ -12,11 +13,18 @@ export async function startTour(
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   const scene = new Scene();
   const camera = new PerspectiveCamera(61, 1, 0.04, 45);
-  const { obstacles, posters, interiors, doors } = await buildInstitute(scene);
-  // Portrait visitors start looking toward the desk instead of a cropped logo.
+  const world = await buildInstitute(scene);
+  const { obstacles, posters, doors } = world;
+  const lighting = tourLighting(scene, renderer, world);
+  // In portrait, look a little further into the room so the teaching wall,
+  // posters and mirror are in view even before the visitor starts dragging.
   function viewpoint(target: (typeof places)[number]) {
-    if (target === places[0] && canvas.clientWidth / canvas.clientHeight < 0.82)
-      return { ...target, x: 1.48, z: 4.47, yaw: -0.275, pitch: -0.12 };
+    if (canvas.clientWidth / canvas.clientHeight >= 0.82) return target;
+    if (target === places[0]) return { ...target, x: 1.48, z: 4.47, yaw: -0.275, pitch: -0.12 };
+    if (target === places[1])
+      return { ...target, z: target.z - 0.29, yaw: -Math.PI / 2 - 0.224, pitch: -0.158 };
+    if (target === places[2] || target === places[3]) return { ...target, pitch: -0.156 };
+    if (target === places[4]) return { ...target, yaw: -Math.PI / 2 - 0.49, pitch: -0.182 };
     return target;
   }
   const navigation = navigate(canvas, camera, obstacles, places[startRoom], (ray) => {
@@ -70,10 +78,30 @@ export async function startTour(
   function render() {
     const current = roomAt(camera.position.x, camera.position.z);
     locate(current);
-    // The hall has a sightline through the doors, unlike the other rooms.
-    interiors.forEach((group, i) => {
-      group.visible = current === startRoom || current === i + 1;
-    });
+    lighting.visit(current, camera.position);
+    const classroom = current > 0 && current <= world.interiors.length;
+    const approaching =
+      current === startRoom &&
+      doors.some(
+        (door, i) =>
+          i > 0 &&
+          i <= world.interiors.length &&
+          Math.abs(camera.position.z - door.z) < door.width / 2,
+      );
+    // Begin widening only as the visitor crosses the jamb, never while
+    // walking along the wall (7 cm half thickness + 22 cm walking radius).
+    const inside =
+      classroom || approaching
+        ? MathUtils.smoothstep(camera.position.x, hall - 0.29, hall + 0.08)
+        : 0;
+    const fov = Math.min(
+      91 + 5 * inside,
+      Math.max(54 + 14 * inside, (2 * Math.atan(1.2 / camera.aspect) * 180) / Math.PI),
+    );
+    if (camera.fov !== fov || resized) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     renderer.render(scene, camera);
     doors.forEach((door, i) => {
       const link = entrances[i];
@@ -117,8 +145,6 @@ export async function startTour(
     previous = now;
     if (resized) {
       camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-      camera.fov = Math.min(91, Math.max(54, (2 * Math.atan(1.2 / camera.aspect) * 180) / Math.PI));
-      camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     }
@@ -138,6 +164,7 @@ export async function startTour(
       observer.disconnect();
       buttons.forEach((btn) => btn.remove());
       entrances.forEach((btn) => btn.remove());
+      lighting.dispose();
       renderer.dispose();
     },
   };

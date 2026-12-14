@@ -22,51 +22,7 @@ function art(
   return new T.MeshBasicMaterial({ map, transparent, depthWrite: !transparent });
 }
 
-// A static reflection keeps both mirrors inexpensive on mobile.
-function reflection() {
-  return art(384, 512, (c) => {
-    const glass = c.createLinearGradient(0, 0, 0, 512);
-    ['#778287', '#d3d5ce', '#e1ded0', '#9caaab'].forEach((v, i) => glass.addColorStop(i / 3, v));
-    c.fillStyle = glass;
-    c.fillRect(0, 0, 384, 512);
-    c.fillStyle = '#e3e9e6';
-    c.fillRect(30, 100, 324, 9);
-    c.fillStyle = '#f2fbff';
-    c.fillRect(132, 53, 126, 18);
-    // The mirrors reflect an interior wall, the stock shelf and the ceiling light.
-    c.fillStyle = '#897562';
-    c.fillRect(0, 283, 138, 9);
-    for (let i = 0; i < 5; i++) {
-      const x = 8 + 26 * i,
-        h = 42 + (i % 3) * 10;
-      c.fillStyle = ['#657f7f', '#a68463', '#565e63'][i % 3];
-      c.fillRect(x, 283 - h, 18, h);
-      c.fillStyle = '#4b5559';
-      c.fillRect(x + 4, 275 - h, 10, 8);
-      c.fillStyle = '#e6e6dc';
-      c.fillRect(x, 252, 18, 12);
-    }
-    c.fillStyle = '#52626e';
-    c.fillRect(42, 465, 302, 47);
-    c.beginPath();
-    c.roundRect(113, 393, 158, 112, 18);
-    c.fill();
-    c.fillStyle = '#394856';
-    c.fillRect(167, 367, 50, 52);
-    c.beginPath();
-    c.roundRect(131, 338, 122, 57, 13);
-    c.fill();
-    c.fillStyle = '#f5fcff46';
-    c.transform(1, 0, -0.46, 1, 0, 0);
-    c.fillRect(147, 0, 61, 512);
-    c.fillRect(219, 0, 14, 512);
-    c.fillRect(385, 0, 115, 512);
-  });
-}
-
 export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
-  const backWall = -4.93,
-    sideWall = 2.43;
   const group = new T.Group(),
     obstacles: Barrier[] = [];
   const finish = (color: number, specular = 0x272727, shininess = 27) =>
@@ -79,12 +35,10 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     white = finish(0xfaf6ee),
     amber = finish(0x9d4f1e),
     mint = finish(0x408d88);
-  const light = new T.MeshBasicMaterial({ color: 0xfff3c9 });
   const unit = new T.BoxGeometry(),
     face = new T.PlaneGeometry();
   const round = new T.CylinderGeometry(1, 1, 1, 16),
     rodShape = new T.CylinderGeometry(1, 1, 1, 8);
-  const ball = new T.SphereGeometry(1, 12, 8);
   const pads = new Map<string, T.BufferGeometry>();
   function mesh(
     parent: T.Group,
@@ -168,8 +122,7 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   function shadow(g: T.Group, w: number, d: number, z = 0) {
     mesh(g, face, shade, 0, 0.003, z, w, d).rotation.x = -pi / 2;
   }
-  function chair(x: number, yaw: number) {
-    const z = backWall + 1.61;
+  function chair(x: number, z: number, yaw: number) {
     const g = at(x, z, yaw);
     shadow(g, 1.37, 1.31, 0.055);
     cyl(g, dark, 0, 0.022, 0, 0.325, 0.043);
@@ -204,10 +157,8 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     block(x, z, 0.91, 0.93);
     block(x + 0.535 * Math.sin(yaw), z + 0.535 * Math.cos(yaw), 0.65, 0.53);
   }
-  chair(-1.035, 2.74);
-  chair(1.035, -0.445);
+  chair(0.887, -2.135, 1.34);
 
-  const mirror = reflection();
   const products = [amber, white, mint, dark, white];
   function bottle(g: T.Group, x: number, y: number, z: number, i: number) {
     const m = products[i % 5],
@@ -221,35 +172,17 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     if (i % 2 === 0) box(g, dark, x - 0.014, y + h + 0.063, z, 0.064, 0.012, 0.014);
   }
   const dryerHead = new T.CylinderGeometry(0.04, 0.067, 0.151, 16);
-  function station(x: number, side: number) {
-    const g = at(x, backWall + 0.019);
-    box(g, dark, 0, 1.519, 0.03, 1.414, 2.016, 0.056);
-    for (let i = -12; i <= 12; i++) box(g, timber, i * 0.056, 1.716, 0.071, 0.041, 1.59, 0.032);
-    box(g, brass, 0, 1.739, 0.093, 1.046, 1.398, 0.038);
-    box(g, light, 0, 1.739, 0.117, 1.023, 1.374, 0.02);
-    mesh(g, face, mirror, 0, 1.739, 0.131, 0.983, 1.334);
-    for (const s of [-1, 1])
-      for (let i = 0; i < 7; i++) {
-        const h = 1.149 + i * 0.196;
-        cyl(g, brass, s * 0.615, h, 0.116, 0.047, 0.054).rotation.x = pi / 2;
-        mesh(g, ball, light, s * 0.615, h, 0.162, 0.043, 0.043, 0.043);
-      }
-    box(g, leather, 0, 0.757, 0.221, 1.485, 0.297, 0.402);
-    box(g, timber, 0, 0.926, 0.242, 1.536, 0.058, 0.465);
-    box(g, brass, 0, 0.907, 0.479, 1.53, 0.008, 0.01);
-    for (const s of [-1, 1]) {
-      box(g, dark, s * 0.359, 0.762, 0.435, 0.699, 0.234, 0.02);
-      box(g, brass, s * 0.359, 0.779, 0.457, 0.174, 0.018, 0.03);
-    }
-    shadow(g, 1.96, 0.875, 0.422);
-    for (let i = 0; i < 5; i++)
-      bottle(g, side * (0.684 - i * 0.105), 0.956, 0.3, i + (side === 1 ? 2 : 0));
+  // Tools on the long white training table in front of the wall mirror.
+  function tools() {
+    const g = at(2.397, -2.15, -pi / 2);
+    g.position.y = -0.195;
+    for (let i = 0; i < 5; i++) bottle(g, -0.96 + i * 0.117, 0.956, 0.32, i);
     // Hair dryer in its bracket, nozzle pointing inward.
-    const px = -0.514 * side;
+    const px = 0.459;
     bar(g, dark, [px, 0.969, 0.29], [px, 1.174, 0.265], 0.027);
     cyl(g, leather, px, 1.168, 0.26, 0.076, 0.159).rotation.z = pi / 2;
-    mesh(g, dryerHead, dark, px + 0.147 * side, 1.168, 0.26).rotation.z = (-side * pi) / 2;
-    cyl(g, chrome, px + 0.075 * side, 1.168, 0.26, 0.078, 0.014).rotation.z = pi / 2;
+    mesh(g, dryerHead, dark, px - 0.147, 1.168, 0.26).rotation.z = pi / 2;
+    cyl(g, chrome, px - 0.075, 1.168, 0.26, 0.078, 0.014).rotation.z = pi / 2;
     cyl(g, brass, px, 1.028, 0.286, 0.046, 0.05);
     box(g, dark, 0, 0.961, 0.344, 0.413, 0.009, 0.197);
     const ring = new T.TorusGeometry(0.018, 0.004, 5, 12);
@@ -259,66 +192,58 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     }
     box(g, white, 0.138, 0.977, 0.344, 0.013, 0.011, 0.156);
     for (let i = 0; i < 14; i++) box(g, white, 0.12, 0.977, 0.275 + i * 0.01, 0.033, 0.008, 0.004);
-    block(x, g.position.z + 0.236, 1.546, 0.5);
   }
-  station(-1.09, -1);
-  station(1.09, 1);
+  tools();
 
-  // Striped cylinder, brass end caps and opal globe.
-  const stripe = art(256, 512, (c) => {
-    c.fillStyle = '#fff6e4';
-    c.fillRect(0, 0, 256, 512);
-    for (let i = -1; i < 4; i++) {
-      c.strokeStyle = '#cc263b';
-      c.lineWidth = 47;
+  // The wide opening and the square column lead to a lower practice alcove.
+  const beam = at(0, -3.56);
+  box(beam, white, 0, 2.732, 0, 4.86, 0.536, 0.45);
+  box(beam, white, 0, 2.52, 0.227, 4.86, 0.04, 0.045);
+  box(beam, white, 0.705, 1.24, 0, 0.59, 2.48, 0.62);
+  box(beam, white, 0.705, 1.202, 0, 0.607, 0.033, 0.635);
+  box(beam, timber, 0.705, 0.045, 0, 0.608, 0.09, 0.636);
+  block(0.705, -3.56, 0.59, 0.62);
+  const alcove = at(-1, -4.919);
+  const plaster = art(768, 648, (c) => {
+    const gradient = c.createLinearGradient(0, 0, 0, 648);
+    gradient.addColorStop(0, '#8e867c');
+    gradient.addColorStop(0.57, '#c4bdb4');
+    gradient.addColorStop(1, '#a79e92');
+    c.fillStyle = gradient;
+    c.fillRect(0, 0, 768, 648);
+    c.fillStyle = '#ede7dd87';
+    c.fillRect(126, 0, 15, 648);
+    c.fillRect(0, 153, 768, 17);
+    c.fillRect(0, 375, 768, 3);
+    for (let i = 0; i < 20; i++) {
       c.beginPath();
-      c.moveTo(0, i * 192);
-      c.lineTo(256, i * 192 - 192);
-      c.stroke();
-      c.strokeStyle = '#1b4294';
-      c.beginPath();
-      c.moveTo(0, i * 192 + 96);
-      c.lineTo(256, i * 192 - 96);
-      c.stroke();
+      c.ellipse(
+        40 + (i % 8) * 94,
+        217 + Math.floor(i / 8) * 108,
+        6 + (i % 4),
+        5 + (i % 2),
+        i,
+        0,
+        2 * pi,
+      );
+      c.fill();
     }
-    const g = c.createLinearGradient(0, 0, 256, 0);
-    for (const a of [0, 0.5, 1]) {
-      g.addColorStop(a, '#13111c99');
-      if (a < 1) {
-        g.addColorStop(a + 0.16, '#ffffff22');
-        g.addColorStop(a + 0.19, '#ffffffc2');
-        g.addColorStop(a + 0.22, '#ffffff22');
+  });
+  mesh(alcove, face, plaster, 0, 1.479, 0, 2.84, 2.76);
+  for (const s of [-1, 1]) {
+    const bed = at(-1.02 + s * 0.54, -4.525);
+    pad(bed, 0, 0.784, 0, 1.068, 0.095, 0.655);
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        bar(bed, dark, [a * 0.395, 0.012, b * 0.26], [a * 0.395, 0.742, b * 0.26], 0.017);
+        bar(bed, dark, [a * 0.395, 0.466, b * 0.26], [a * 0.121, 0.742, b * 0.26], 0.009);
       }
-    }
-    c.fillStyle = g;
-    c.fillRect(0, 0, 256, 512);
-  });
-  const back = at(0, backWall);
-  box(back, dark, 0, 1.721, 0.058, 0.228, 1.176, 0.068);
-  for (const y of [1.315, 2.127]) {
-    box(back, brass, 0, y, 0.158, 0.08, 0.076, 0.274);
-    cyl(back, brass, 0, y, 0.308, 0.152, 0.103);
-    cyl(back, dark, 0, y + (y < 1.5 ? -0.06 : 0.06), 0.308, 0.136, 0.032);
+    shadow(bed, 1.53, 1.17);
+    block(bed.position.x, bed.position.z, 1.08, 0.665);
   }
-  cyl(back, stripe, 0, 1.721, 0.308, 0.121, 0.737);
-  mesh(back, ball, light, 0, 2.287, 0.308, 0.115, 0.115, 0.115);
-  block(0, backWall + 0.237, 0.38, 0.448);
-  const heading = art(1024, 128, (c) => {
-    c.fillStyle = '#16151a';
-    c.fillRect(0, 0, 1024, 128);
-    c.textAlign = 'center';
-    c.fillStyle = '#f8d5a1';
-    c.font = 'bold 52px Georgia';
-    c.fillText('BARBERÍA   ·   PELUQUERÍA', 512, 83, 970);
-    c.strokeStyle = '#c59d5f';
-    c.lineWidth = 3;
-    c.strokeRect(9, 9, 1006, 110);
-  });
-  box(back, timber, 0, 2.705, 0.062, 2.344, 0.299, 0.097);
-  mesh(back, face, heading, 0, 2.705, 0.115, 2.335, 0.292);
 
   // Ceramic shampoo basin with a recessed drain, mixer tap and hand shower.
-  const wash = at(sideWall - 0.408, -2.18, -pi / 2);
+  const wash = at(1.694, -4.513);
   shadow(wash, 1.093, 0.805);
   box(wash, leather, 0, 0.38, -0.06, 0.586, 0.742, 0.418);
   box(wash, chrome, 0, 0.072, -0.06, 0.604, 0.054, 0.432);
@@ -346,15 +271,15 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   bar(wash, chrome, [0, 1.085, -0.275], [0, 1.085, -0.095], 0.021);
   bar(wash, chrome, [0, 1.085, -0.095], [0, 1.045, -0.095], 0.021);
   for (const s of [-1, 1]) cyl(wash, chrome, s * 0.12, 0.951, -0.258, 0.037, 0.068);
-  block(wash.position.x, wash.position.z, 0.748, 0.816);
+  block(wash.position.x, wash.position.z, 0.816, 0.748);
   for (const h of [1.343, 1.79]) {
     box(wash, timber, 0, h, -0.289, 1.044, 0.047, 0.18);
     for (let i = 0; i < 8; i++)
       bottle(wash, i * 0.122 - 0.427, h + 0.024, -0.293, i + (h > 1.5 ? 2 : 0));
   }
 
-  // A physical colour chart for practical training and a towel station.
-  const display = at(-sideWall + 0.013, -2.55, pi / 2);
+  // Paper colour chart on the opposite wall.
+  const display = at(-2.423, -2.17, pi / 2);
   const colors = art(512, 512, (c) => {
     c.fillStyle = '#fbf5e9';
     c.fillRect(0, 0, 512, 512);
@@ -381,27 +306,6 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
       c.fillText(1 + (i % 8) + '.' + Math.floor(i / 8), x + 21, y + 63);
     }
   });
-  box(display, dark, 0, 1.814, 0.034, 1.129, 1.129, 0.051);
-  mesh(display, face, colors, 0, 1.814, 0.063, 1.08, 1.08);
-  box(display, timber, 0, 0.922, 0.225, 1.247, 0.06, 0.43);
-  for (const s of [-1, 1]) box(display, leather, 0.575 * s, 0.47, 0.217, 0.042, 0.876, 0.39);
-  for (const h of [0.133, 0.511]) {
-    box(display, dark, 0, h, 0.214, 1.181, 0.042, 0.381);
-    for (let i = -2; i <= 2; i++) {
-      cyl(
-        display,
-        i % 2 === 0 ? white : mint,
-        i * 0.217,
-        h + 0.118,
-        0.229,
-        0.093,
-        0.364,
-      ).rotation.x = pi / 2;
-      cyl(display, leather, i * 0.217, h + 0.118, 0.414, 0.024, 0.008).rotation.x = pi / 2;
-    }
-  }
-  for (let i = 0; i < 8; i++) bottle(display, i * 0.14 - 0.49, 0.952, 0.219, i);
-  shadow(display, 1.656, 0.769, 0.394);
-  block(display.position.x + 0.227, display.position.z, 0.45, 1.254);
+  mesh(display, face, colors, 0, 1.68, 0.004, 0.59, 0.59);
   return { group, obstacles };
 }

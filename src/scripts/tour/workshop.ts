@@ -19,15 +19,15 @@ import {
 import type { Barrier } from './navigation';
 
 type Point = [number, number, number];
-const ink = '#1e2d40',
+const ink = '#202025',
   black = '#131c29',
-  blue = '#114998',
+  blue = '#435366',
   light = '#f1f2eb',
   steel = '#9aaabe',
   red = '#e84234',
   yellow = '#ffb628',
   teal = '#11948b',
-  mat = '#087ec4',
+  mat = '#266776',
   wood = '#cf9864',
   pi = Math.PI;
 
@@ -135,7 +135,7 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
   }
   function sign(g: Group, title: string, w: number) {
     const text = painting(1024, 120, (c) => {
-      c.fillStyle = '#0c2c75';
+      c.fillStyle = '#27313d';
       c.fillRect(0, 0, 1024, 120);
       c.fillStyle = '#ec3345';
       c.fillRect(0, 0, 18, 120);
@@ -144,8 +144,8 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       c.textAlign = 'center';
       c.fillText(title, 520, 86, 952);
     });
-    box(g, 0, 2.38, -0.362, w, 0.235, 0.044, ink);
-    face(g, 0, 2.38, -0.339, w, 0.235, text);
+    box(g, 0, 2.38, -0.362, w, 0.19, 0.044, ink);
+    face(g, 0, 2.38, -0.339, w, 0.19, text);
   }
   const pegboard = painting(512, 256, (c) => {
     c.fillStyle = '#485872';
@@ -158,14 +158,18 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
         c.fillRect(x - 2, y - 2, 5, 5);
       }
   });
-  // Each workstation faces its local +Z. Walking space stays clear between the
-  // stools and the side benches, and across the whole front of the room.
+  // Each workstation faces its local +Z. Leave the main aisle to the right.
   function bench(x: number, z: number, w: number, rotation: number) {
     const g = frame(group, x, 0, z, rotation);
-    obstacles.push({ x, z, w: rotation ? 0.74 : w, d: rotation ? w : 0.74 });
-    box(g, 0, 0.87, 0, w, 0.08, 0.74, wood);
+    obstacles.push({
+      x,
+      z,
+      w: Math.abs(rotation) === pi / 2 ? 0.74 : w,
+      d: Math.abs(rotation) === pi / 2 ? w : 0.74,
+    });
+    box(g, 0, 0.87, 0, w, 0.08, 0.74, ink);
     box(g, 0, 0.805, 0, w - 0.05, 0.06, 0.695, ink);
-    box(g, 0, 0.856, 0.372, w, 0.008, 0.005, '#956042');
+    box(g, 0, 0.856, 0.372, w, 0.008, 0.005, '#363337');
     for (const s of [-1, 1]) {
       const end = (w / 2 - 0.073) * s;
       shadow(g, s * w * 0.235, 0, 0.03, w * 0.55, 0.824);
@@ -181,20 +185,6 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       box(g, drawers, y + 0.025, 0.333, 0.205, 0.018, 0.034, steel);
     }
     return g;
-  }
-  function stool(x: number, z: number) {
-    const g = frame(group, x, 0, z);
-    obstacles.push({ x, z, w: 0.43, d: 0.43 });
-    shadow(g, 0, 0, 0, 0.59, 0.59);
-    for (let i = 0; i < 4; i++) {
-      const leg = frame(g, 0, 0, 0, (i * pi) / 2 + pi / 4);
-      cylinder(leg, 0.16, 0.292, 0, 0.017, 0.58, steel).rotation.z = 0.13;
-      cylinder(leg, 0.197, 0.017, 0, 0.023, 0.034, black);
-    }
-    ring(g, 0, 0.206, 0, 0.17, 0.014, ink).rotation.x = pi / 2;
-    cylinder(g, 0, 0.57, 0, 0.171, 0.046, ink);
-    cylinder(g, 0, 0.608, 0, 0.165, 0.048, blue);
-    cylinder(g, 0, 0.636, 0, 0.15, 0.01, ink);
   }
   function screwdriver(g: Group, x: number, y: number, z: number, color: string) {
     cylinder(g, x, y, z, 0.024, 0.145, color);
@@ -240,16 +230,11 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
     }
   }
 
-  // Keep the fixtures flush with the inner walls of the 5 m room. The deepest
-  // wall sign extends 0.384 m behind each bench's centre.
-  const wallOffset = 0.385;
-  const backZ = -4.93 + wallOffset;
-  const sideX = 2.43 - wallOffset;
-  const sideZ = (backZ + 0.37 - 1.38) / 2;
-
-  // Modular demonstration panels. The decorative loops are not wiring diagrams.
-  const back = bench(0, backZ, 4.14, 0);
-  sign(back, 'TALLER  /  ELECTRICIDAD', 2.87);
+  // Practice equipment stays on the side and the return beside the entrance.
+  // The front of the room is shared by the TV and the whiteboard.
+  const sideX = 2.045;
+  const back = bench(-0.505, -0.455, 2.19, pi);
+  sign(back, 'TALLER  /  ELECTRICIDAD', 1.94);
   const display = painting(256, 112, (c) => {
     c.fillStyle = '#a3c8aa';
     c.fillRect(0, 0, 256, 112);
@@ -281,8 +266,9 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       );
     }
   }
-  for (let i = -1; i <= 1; i++) {
-    const board = frame(back, i * 1.297, 1.666, -0.337);
+  for (let i = 0; i <= 1; i++) {
+    const board = frame(back, (i - 0.5) * 1.042, 1.666, -0.337);
+    board.scale.x = 0.816;
     box(board, 0, 0, 0, 1.22, 1.024, 0.075, ink);
     box(board, 0, 0, 0.046, 1.168, 0.969, 0.024, '#d5e1e5');
     box(board, 0, 0.406, 0.068, 1.16, 0.134, 0.023, blue);
@@ -332,7 +318,7 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       );
     }
   }
-  for (const x of [-1.29, 0, 1.29]) {
+  for (const x of [-0.521, 0.521]) {
     box(back, x, 0.916, 0, 0.955, 0.012, 0.51, mat);
     meter(back, x - 0.178, -0.029);
     for (let i = 0; i < 3; i++) {
@@ -341,9 +327,8 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       for (const y of [-0.028, 0.057]) cylinder(thread, 0, y, 0, 0.049, 0.01, ink);
     }
   }
-  stool(0, backZ + 0.75);
 
-  const phones = bench(-sideX, sideZ, 2.055, pi / 2);
+  const phones = bench(-sideX, -3.82, 2.055, pi / 2);
   tools(phones, 'CELULARES');
   for (const x of [-0.49, 0.49]) {
     box(phones, x, 0.917, 0, 0.865, 0.014, 0.58, mat);
@@ -381,9 +366,8 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
     ring(lens, 0, 0, 0, 0.119, 0.021, light);
     ring(lens, 0, 0, 0.011, 0.1, 0.006, steel);
   }
-  stool(-sideX + 0.646, sideZ + 0.44);
 
-  const appliances = bench(sideX, sideZ, 2.055, -pi / 2);
+  const appliances = bench(-sideX, -1.66, 2.055, pi / 2);
   tools(appliances, 'ELECTRODOMÉSTICOS');
   const fan = frame(appliances, -0.562, 0.91, 0, 0.4);
   shadow(fan, 0, 0, 0, 0.574, 0.53);
@@ -428,6 +412,6 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
   cylinder(appliances, 0, 1.022, 0.104, 0.073, 0.054, wood, true);
   cylinder(appliances, 0, 1.022, 0.157, 0.019, 0.076, ink, true);
   ring(appliances, 0.151, 0.945, 0.137, 0.05, 0.012, black).rotation.x = pi / 2;
-  stool(sideX - 0.653, sideZ - 0.032);
+
   return { group, obstacles };
 }
