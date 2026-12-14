@@ -7,8 +7,9 @@ import { site, whatsapp } from '../data/site';
 import { enrollmentUrl } from '../data/enrollment';
 
 const title = 'Visitá nuestro local en 3D | Tu Capacitación';
-const description =
-  'Recorré las aulas y la secretaría de Tu Capacitación en Santiago del Estero. Consultá al asesor virtual sobre cursos, horarios y preinscripción.';
+const tourStatus = 'Visita virtual en construcción';
+const tourNote = 'Lo que ves es una simulación. El local puede verse distinto según el día y la actividad.';
+const description = `${tourStatus}. ${tourNote}`;
 const url = new URL('/visita/', Astro.site || site.url).href;
 const social = new URL('/visita-3d/sala-0.webp', url).href;
 const helpLink = whatsapp(
@@ -60,10 +61,15 @@ const schema = {
         Salir
       </a>
     </header>
+    <div id="simulation-note" role="note">
+      <strong><Icon name="cube" size={18} /> {tourStatus}</strong>
+      <p>{tourNote}</p>
+    </div>
     <main>
       <div class="stage" id="stage">
         <canvas
           id="world"
+          aria-describedby="simulation-note"
           aria-label="Recorrido 3D del instituto. Usá las flechas para caminar y girar, o elegí un ambiente."
           tabindex="0"
         ></canvas>
@@ -193,7 +199,10 @@ const schema = {
         El asesor virtual te acompaña en todas las salas. Podés cerrar el chat y retomarlo durante
         tu visita.
       </p>
-      <p>Esta recreación es ilustrativa. La distribución y el mobiliario pueden variar.</p>
+      <p>
+        Esta simulación está en construcción. La distribución de las aulas, los muebles y los equipos
+        pueden variar según la clase.
+      </p>
     </dialog>
     <script>
       import '../scripts/tour/index';

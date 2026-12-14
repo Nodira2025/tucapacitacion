@@ -119,6 +119,43 @@ header {
 #plan-btn:hover {
   background: #d8e6ff;
 }
+#simulation-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px var(--edge);
+  background: #eef4ff;
+  border-bottom: 1px solid #d3def4;
+  color: #28446d;
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+#simulation-note svg {
+  flex: none;
+  color: var(--blue);
+}
+#simulation-note strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--dark);
+  font-weight: 850;
+}
+@media (max-width: 880px) and (min-height: 521px), (max-width: 540px) {
+  #simulation-note {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (max-width: 670px), (max-height: 520px) {
+  #simulation-note {
+    padding-block: 6px;
+    font-size: 12px;
+  }
+}
 main {
   flex: 1;
   min-height: 0;

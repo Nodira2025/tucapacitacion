@@ -15,6 +15,11 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   await expect(page).toHaveURL(/\/visita\/$/);
   await expect(page.locator('#stick')).toBeVisible({timeout:15000});
   await expect(page.locator('#where')).toHaveText('Secretaría');
+  const simulationNote = page.locator('#simulation-note');
+  await expect(simulationNote).toBeVisible();
+  await expect(simulationNote).toContainText('Visita virtual en construcción');
+  await expect(simulationNote).toContainText('Lo que ves es una simulación.');
+  await expect(simulationNote).toContainText('El local puede verse distinto según el día y la actividad.');
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(audit.violations.map(v => v.id)).toEqual([]);
   await page.locator('.hotspot[aria-label="Cursos presenciales"]').click();
@@ -36,6 +41,7 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
     await page.locator('nav').getByRole('button', {name,exact:true}).click();
     await expect(page.locator('#where')).toHaveText(name);
     await expect(page.locator('#activity')).toHaveText(activity);
+    await expect(simulationNote).toBeVisible();
   }
   await page.locator('#plan-btn').click();
   const hall = await page.locator('#plan [data-room="6"]').boundingBox();
@@ -68,10 +74,16 @@ test('visita móvil sin WebGL ni catálogo: se puede ver cada sala y consultar c
   });
   await page.goto('/visita/');
   await expect(page.locator('#still')).toBeVisible();
+  const simulationNote = page.locator('#simulation-note');
+  await expect(simulationNote).toBeVisible();
+  await expect(simulationNote).toContainText('Visita virtual en construcción');
+  await expect(simulationNote).toContainText('Lo que ves es una simulación.');
+  await expect(simulationNote).toBeInViewport({ ratio: 0.99 });
   for (let i=0;i<6;i++){
     await page.locator('nav button').nth(i).click();
     await expect(page.locator('#still')).toHaveAttribute('src','/visita-3d/sala-'+i+'.webp');
     await page.locator('#still').evaluate((img:HTMLImageElement)=>img.decode());
+    await expect(simulationNote).toBeVisible();
   }
   await page.locator('#ask').click();
   await page.locator('#question').fill('Quiero inscribirme en farmacia');
