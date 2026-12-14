@@ -1,4 +1,4 @@
-import { corridorEnd, depth, hall, receptionDepth } from './places';
+import { corridorEnd, depth, hall, entranceZ } from './places';
 import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 
 export type Barrier = { x: number; z: number; w: number; d: number };
@@ -9,7 +9,7 @@ const radius = 0.22;
 const minX = -hall + radius,
   maxX = hall + depth - radius;
 const minZ = corridorEnd + radius,
-  maxZ = receptionDepth - radius;
+  maxZ = entranceZ + 0.18;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));

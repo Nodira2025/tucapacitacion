@@ -8,6 +8,7 @@ import {
   depth,
   center,
   receptionDepth,
+  entranceZ,
   rooms,
   bathroomBack,
   corridorEnd,
@@ -225,22 +226,6 @@ export async function buildInstitute(scene: T.Scene) {
       c.fill();
     }),
   );
-  function windowAt(x: number, z: number, side: number, rear = false) {
-    const n = room.children.length;
-    box(x, 1.8, z, 0.08, 1.65, 2.75, frame);
-    plane(x + side * 0.046, 1.8, z, 2.64, 1.54, glass, (PI / 2) * side);
-    box(x + side * 0.055, 1.8, z, 0.05, 1.56, 0.045, frame);
-    box(x + side * 0.055, 2.29, z, 0.05, 0.045, 2.67, frame);
-    box(x + side * 0.05, 0.954, z, 0.21, 0.052, 2.88, '#ecebe7');
-    box(x + side * 0.05, 2.68, z, 0.14, 0.11, 2.86, '#ecebe7');
-    if (rear)
-      for (const obj of room.children.slice(n)) {
-        obj.rotateY(PI / 2);
-        const { x, z } = obj.position;
-        obj.position.set(z + depth / 2, obj.position.y, receptionDepth - 0.129 - x);
-      }
-  }
-  // One compact reception area across the front of the building.
   const outside = hall + depth;
   const midZ = (receptionDepth + corridorEnd) / 2;
   const length = receptionDepth - corridorEnd;
@@ -255,7 +240,6 @@ export async function buildInstitute(scene: T.Scene) {
   fill.position.set(5, 1, -2);
   scene.add(hemi, sun, fill);
   wall(-hall, midZ, 0.14, length);
-  wall(depth / 2, receptionDepth, span, 0.14);
   wall(outside, receptionDepth / 2, 0.14, receptionDepth);
   wall(center, 0, depth, 0.14);
   wall(0, corridorEnd, hall * 2, 0.14);
@@ -264,29 +248,56 @@ export async function buildInstitute(scene: T.Scene) {
   const doorPaint = '#e1dfd8';
   const logo = brand.clone();
   logo.transparent = true;
-  box(0, 2.66, 0, hall * 2, 0.68, 0.14, '#f6f5f1');
-  plane(0, 2.6, 0.075, 0.94, 0.24, label('AULAS   ↑', frame, white, 4));
-  plane(0, 2.6, -0.075, 1.07, 0.23, label('SECRETARÍA', frame, white, 4.6), PI);
-  windowAt(-hall + 0.12, 2.75, 1);
-  windowAt(0, 0, 1, true);
-  lamp(1.23, 1.39);
-  lamp(3.72, 1.39);
-  lamp(2.22, 3.83);
-  // Vinyl logo on a plain painted wall.
-  plane(1.96, 2.025, 0.076, 2.23, 0.724, logo);
-  plane(1.96, 1.385, 0.076, 1.26, 0.195, label('SECRETARÍA', frame, white, 6.5));
-  put(furniture.receptionDesk(), 1.92, 1.41, PI);
-  put(furniture.eamesChair(), 1.92, 0.68);
-  barrier(1.92, 1.08, 1.64, 1.4);
-  put(furniture.eamesChair(), 2.29, 2.22, PI + 0.34);
-  barrier(2.29, 2.22, 0.54, 0.54);
-  put(furniture.receptionDesk(), 4.04, 3.41, PI / 2);
-  put(furniture.eamesChair(), 4.77, 3.41, -PI / 2);
-  barrier(4.37, 3.41, 1.41, 1.65);
-  for (let i = 0; i < 4; i++) put(furniture.waitingChair(), -0.22, 1.31 + i * 0.78, PI / 2);
-  barrier(-0.22, 2.48, 0.64, 3.02);
+  // The visitor starts on the threshold, looking through the open building door.
+  wall(center, receptionDepth, depth, 0.14);
+  const entry = receptionDepth;
+  const landing = entranceZ - entry + 0.56;
+  const doorMetal = '#63666b',
+    doorEdge = '#cccac4';
+  wall(-hall, entry + landing / 2, 0.14, landing);
+  wall(hall, entry + landing / 2, 0.14, landing);
+  box(0, -0.04, entry + landing / 2, 1.36, 0.08, landing, '#d2c8bc');
+  box(0, height + 0.05, entry + landing / 2, 1.36, 0.1, landing, '#fffefb');
+  box(0, height / 2, entry + landing, 1.36, height, 0.08, glow);
+  for (const s of [-1, 1]) {
+    box(s * 0.578, 1.14, entry, 0.09, 2.28, 0.155, doorMetal);
+    box(s * 0.54, 1.14, entry, 0.016, 2.28, 0.174, doorEdge);
+    barrier(s * 0.578, entry, 0.09, 0.155);
+  }
+  box(0, 2.62, entry, 1.29, 0.77, 0.14, '#edeae6');
+  box(0, 2.24, entry, 1.22, 0.08, 0.175, doorMetal);
+  box(0, 0.01, entry, 1.08, 0.02, 0.156, doorEdge);
+  // Open leaf along the left wall with a pull handle on the inner face.
+  box(-0.54, 1.105, entry - 0.62, 0.056, 2.18, 1.07, '#ecece8');
+  box(-0.51, 1.105, entry - 1.13, 0.018, 2.18, 0.042, doorMetal);
+  box(-0.46, 1.07, entry - 1.02, 0.031, 0.49, 0.033, doorMetal);
+  for (const y of [0.87, 1.27]) box(-0.482, y, entry - 1.02, 0.056, 0.022, 0.026, doorMetal);
+  barrier(-0.533, entry - 0.62, 0.12, 1.07);
+  plane(0, 2.53, entry - 0.078, 0.68, 0.19, label('SALIDA', white, '#286944', 3.58), PI);
+  plane(-hall + 0.072, 1.59, entry - 2.5, 1.63, 0.53, logo, PI / 2);
+  box(0, 0.009, entry - 0.676, 0.9, 0.018, 0.72, '#565452');
+  for (let i = 0; i < 23; i++)
+    box(0, 0.019, entry - 0.355 - i * 0.029, 0.87, 0.002, 0.006, '#75716b');
+  finish();
+
+  // Reception now has a separate entrance, matching the classrooms.
+  lamp(1.94, 1.39);
+  lamp(4.29, 1.39);
+  lamp(3.16, 3.83);
+  plane(2.39, 2.025, 0.076, 2.23, 0.724, logo);
+  plane(2.39, 1.385, 0.076, 1.26, 0.195, label('SECRETARÍA', frame, white, 6.5));
+  put(furniture.receptionDesk(), 2.45, 1.41, PI);
+  put(furniture.eamesChair(), 2.45, 0.68);
+  barrier(2.45, 1.08, 1.64, 1.4);
+  put(furniture.eamesChair(), 2.82, 2.22, PI + 0.34);
+  barrier(2.82, 2.22, 0.54, 0.54);
+  put(furniture.receptionDesk(), 4.54, 3.41, PI / 2);
+  put(furniture.eamesChair(), 5.27, 3.41, -PI / 2);
+  barrier(4.87, 3.41, 1.41, 1.65);
+  for (let i = 0; i < 4; i++) put(furniture.waitingChair(), 1.1, 0.56 + i * 0.75, PI / 2);
+  barrier(1.1, 1.685, 0.64, 2.95);
   for (const [i, art] of [inPerson, virtual].entries()) {
-    const x = 3.52 + i * 1.035,
+    const x = 4.01 + i * 1.035,
       z = 0.56 + i * 0.36,
       a = -0.26 - i * 0.19;
     const w = 0.908,
@@ -313,10 +324,12 @@ export async function buildInstitute(scene: T.Scene) {
   finish();
 
   // All openings are in the right wall of the same narrow corridor.
+  const doors: { x: number; z: number; width: number }[] = [];
   function doorway(index: number, back: number, size: number) {
     const edge = 0.315,
       aperture = 1.11;
     const z = back - edge - aperture / 2;
+    doors[index] = { x: hall - 0.095, z, width: aperture - 0.06 };
     wall(hall, back - edge / 2, 0.14, edge);
     const rest = size - edge - aperture;
     wall(hall, back - size + rest / 2, 0.14, rest);
@@ -325,21 +338,25 @@ export async function buildInstitute(scene: T.Scene) {
       box(hall, 1.12, z + (sign * aperture) / 2, 0.175, 2.24, 0.045, doorPaint);
     box(hall, 2.24, z, 0.175, 0.058, aperture + 0.045, doorPaint);
     const name = places[index].name.toUpperCase();
-    plane(hall - 0.074, 2.51, z, 1.02, 0.245, label(name, frame, white, 4.16), -PI / 2);
-    const badge = index === 5 ? 'BAÑO' : String(index);
-    box(hall - 0.239, 2.05, z - 0.644, 0.36, 0.29, 0.035, doorPaint);
+    if (index !== 0)
+      plane(hall - 0.074, 2.51, z, 1.02, 0.245, label(name, frame, white, 4.16), -PI / 2);
+    const reception = index === 0;
+    const badge = reception ? 'SECRETARÍA' : index === 5 ? 'BAÑO' : String(index);
+    const width = reception ? 0.615 : 0.36;
+    const x = hall - 0.06 - width / 2;
+    box(x, 2.12, z - 0.644, width, reception ? 0.2 : 0.29, 0.035, doorPaint);
     for (const sign of [-1, 1]) {
       plane(
-        hall - 0.239,
-        2.05,
+        x,
+        2.12,
         z - 0.644 + sign * 0.019,
-        0.354,
-        0.284,
-        label(badge, frame, white, 1.24),
+        width - 0.006,
+        reception ? 0.194 : 0.284,
+        label(badge, frame, white, reception ? 3.2 : 1.24),
         sign === 1 ? 0 : PI,
       );
     }
-    if (index !== 5) {
+    if (places[index].title) {
       plane(
         hall - 0.076,
         1.56,
@@ -352,6 +369,7 @@ export async function buildInstitute(scene: T.Scene) {
     }
     lamp(0, back - size * 0.49);
   }
+  doorway(0, receptionDepth, receptionDepth);
   for (let i = 0; i < rooms.length; i++) {
     const back = -i * depth;
     doorway(i + 1, back, depth);
@@ -392,8 +410,8 @@ export async function buildInstitute(scene: T.Scene) {
     const back = -i * depth,
       cx = center,
       front = back - depth + 0.145;
-    lamp(cx - 1.03, back - 2.25);
-    lamp(cx + 1.03, back - 2.25);
+    lamp(cx - 1.03, back - depth / 2);
+    lamp(cx + 1.03, back - depth / 2);
     if (kind === 'salon' || kind === 'workshop') {
       const interior = kind === 'salon' ? createSalon() : createWorkshop();
       put(interior.group, cx, back);
@@ -403,8 +421,8 @@ export async function buildInstitute(scene: T.Scene) {
       continue;
     }
     const computer = kind === 'computer';
-    for (const off of [-1.2, 1.2]) {
-      for (const z of [-1.94, -3.055]) {
+    for (const off of [-1.34, 1.34]) {
+      for (const z of [-2.12, -3.435]) {
         const x = cx + off;
         put(computer ? furniture.studentDesk() : furniture.studyTable(), x, back + z);
         for (const u of [-0.414, 0.414]) put(furniture.blackChair(), x + u, back + z + 0.51, PI);
@@ -412,10 +430,9 @@ export async function buildInstitute(scene: T.Scene) {
         footprint(x, back + z + 0.19, 2.72, 1.73);
       }
     }
-    windowAt(outside - 0.118, back - 2.2, -1);
-    put(computer ? furniture.teacherDesk() : furniture.teachingTable(), cx - 1.24, back - 3.78, PI);
-    put(furniture.blackChair(), cx - 1.24, back - 4.16);
-    barrier(cx - 1.24, back - 3.94, 1.48, 0.97);
+    put(computer ? furniture.teacherDesk() : furniture.teachingTable(), cx - 1.34, back - 4.25, PI);
+    put(furniture.blackChair(), cx - 1.34, back - 4.66);
+    barrier(cx - 1.34, back - 4.44, 1.48, 0.97);
     box(cx - 1.33, 1.72, front, 1.28, 0.76, 0.124, '#14171f');
     plane(cx - 1.33, 1.72, front + 0.064, 1.227, 0.69, tv);
     put(furniture.wallFan(), cx - 1.33, front, 0, 2.545);
@@ -437,9 +454,7 @@ export async function buildInstitute(scene: T.Scene) {
         (computer
           ? ['01   Archivos y carpetas', '02   Documentos', '03   Planillas de cálculo']
           : ['01   Presentación', '02   Práctica en equipo', '03   Consultas']
-        ).forEach((t, j) =>
-          c.fillText(t, 98, 252 + j * 93),
-        );
+        ).forEach((t, j) => c.fillText(t, 98, 252 + j * 93));
         c.lineWidth = 6;
         c.strokeStyle = '#407ba7';
         c.beginPath();
@@ -509,5 +524,5 @@ export async function buildInstitute(scene: T.Scene) {
   box(1.06, 1.16, bathroomBack - 1.2, 0.043, 0.5, 0.4, '#85adbe');
   for (const obj of room.children) obj.position.x += bathX;
   finish();
-  return { obstacles, posters, interiors };
+  return { obstacles, posters, interiors, doors };
 }

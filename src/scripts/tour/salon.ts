@@ -25,25 +25,27 @@ function art(
 // A static reflection keeps both mirrors inexpensive on mobile.
 function reflection() {
   return art(384, 512, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, 512);
-    ['#677d88', '#c2d0d2', '#e1ded0', '#9caaab'].forEach((v, i) => sky.addColorStop(i / 3, v));
-    c.fillStyle = sky;
+    const glass = c.createLinearGradient(0, 0, 0, 512);
+    ['#778287', '#d3d5ce', '#e1ded0', '#9caaab'].forEach((v, i) => glass.addColorStop(i / 3, v));
+    c.fillStyle = glass;
     c.fillRect(0, 0, 384, 512);
     c.fillStyle = '#e3e9e6';
     c.fillRect(30, 100, 324, 9);
     c.fillStyle = '#f2fbff';
     c.fillRect(132, 53, 126, 18);
-    c.fillStyle = '#778b96';
-    c.fillRect(32, 161, 125, 211);
-    c.fillStyle = '#edf7f9';
-    for (let i = 0; i < 2; i++)
-      for (let j = 0; j < 3; j++) c.fillRect(38 + i * 59, 167 + j * 68, 54, 63);
-    c.fillStyle = '#68797d';
-    c.fillRect(242, 189, 100, 120);
-    c.fillStyle = '#d9dfdc';
-    c.fillRect(248, 195, 88, 108);
-    c.fillStyle = '#95a3a6';
-    c.fillRect(263, 219, 58, 60);
+    // The mirrors reflect an interior wall, the stock shelf and the ceiling light.
+    c.fillStyle = '#897562';
+    c.fillRect(0, 283, 138, 9);
+    for (let i = 0; i < 5; i++) {
+      const x = 8 + 26 * i,
+        h = 42 + (i % 3) * 10;
+      c.fillStyle = ['#657f7f', '#a68463', '#565e63'][i % 3];
+      c.fillRect(x, 283 - h, 18, h);
+      c.fillStyle = '#4b5559';
+      c.fillRect(x + 4, 275 - h, 10, 8);
+      c.fillStyle = '#e6e6dc';
+      c.fillRect(x, 252, 18, 12);
+    }
     c.fillStyle = '#52626e';
     c.fillRect(42, 465, 302, 47);
     c.beginPath();
@@ -63,6 +65,8 @@ function reflection() {
 }
 
 export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
+  const backWall = -4.93,
+    sideWall = 2.43;
   const group = new T.Group(),
     obstacles: Barrier[] = [];
   const finish = (color: number, specular = 0x272727, shininess = 27) =>
@@ -165,7 +169,8 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     mesh(g, face, shade, 0, 0.003, z, w, d).rotation.x = -pi / 2;
   }
   function chair(x: number, yaw: number) {
-    const g = at(x, -2.93, yaw);
+    const z = backWall + 1.61;
+    const g = at(x, z, yaw);
     shadow(g, 1.37, 1.31, 0.055);
     cyl(g, dark, 0, 0.022, 0, 0.325, 0.043);
     cyl(g, chrome, 0, 0.052, 0, 0.319, 0.034);
@@ -196,11 +201,11 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     box(g, chrome, 0, 0.222, 0.618, 0.5, 0.036, 0.204);
     for (let i = -4; i <= 4; i++) box(g, dark, i * 0.05, 0.244, 0.618, 0.038, 0.012, 0.179);
     pad(g, 0, 0.387, 0.325, 0.462, 0.23, 0.091).rotation.x = -0.37;
-    block(x, -2.93, 0.91, 0.93);
-    block(x + 0.535 * Math.sin(yaw), -2.93 + 0.535 * Math.cos(yaw), 0.65, 0.53);
+    block(x, z, 0.91, 0.93);
+    block(x + 0.535 * Math.sin(yaw), z + 0.535 * Math.cos(yaw), 0.65, 0.53);
   }
-  chair(-0.94, 2.74);
-  chair(0.93, -0.445);
+  chair(-1.035, 2.74);
+  chair(1.035, -0.445);
 
   const mirror = reflection();
   const products = [amber, white, mint, dark, white];
@@ -217,7 +222,7 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   }
   const dryerHead = new T.CylinderGeometry(0.04, 0.067, 0.151, 16);
   function station(x: number, side: number) {
-    const g = at(x, -4.401);
+    const g = at(x, backWall + 0.019);
     box(g, dark, 0, 1.519, 0.03, 1.414, 2.016, 0.056);
     for (let i = -12; i <= 12; i++) box(g, timber, i * 0.056, 1.716, 0.071, 0.041, 1.59, 0.032);
     box(g, brass, 0, 1.739, 0.093, 1.046, 1.398, 0.038);
@@ -254,10 +259,10 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     }
     box(g, white, 0.138, 0.977, 0.344, 0.013, 0.011, 0.156);
     for (let i = 0; i < 14; i++) box(g, white, 0.12, 0.977, 0.275 + i * 0.01, 0.033, 0.008, 0.004);
-    block(x, -4.165, 1.546, 0.5);
+    block(x, g.position.z + 0.236, 1.546, 0.5);
   }
-  station(-1, -1);
-  station(1, 1);
+  station(-1.09, -1);
+  station(1.09, 1);
 
   // Striped cylinder, brass end caps and opal globe.
   const stripe = art(256, 512, (c) => {
@@ -288,15 +293,16 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 512);
   });
-  box(group, dark, 0, 1.721, -4.362, 0.228, 1.176, 0.068);
+  const back = at(0, backWall);
+  box(back, dark, 0, 1.721, 0.058, 0.228, 1.176, 0.068);
   for (const y of [1.315, 2.127]) {
-    box(group, brass, 0, y, -4.262, 0.08, 0.076, 0.274);
-    cyl(group, brass, 0, y, -4.112, 0.152, 0.103);
-    cyl(group, dark, 0, y + (y < 1.5 ? -0.06 : 0.06), -4.112, 0.136, 0.032);
+    box(back, brass, 0, y, 0.158, 0.08, 0.076, 0.274);
+    cyl(back, brass, 0, y, 0.308, 0.152, 0.103);
+    cyl(back, dark, 0, y + (y < 1.5 ? -0.06 : 0.06), 0.308, 0.136, 0.032);
   }
-  cyl(group, stripe, 0, 1.721, -4.112, 0.121, 0.737);
-  mesh(group, ball, light, 0, 2.287, -4.112, 0.115, 0.115, 0.115);
-  block(0, -4.183, 0.38, 0.448);
+  cyl(back, stripe, 0, 1.721, 0.308, 0.121, 0.737);
+  mesh(back, ball, light, 0, 2.287, 0.308, 0.115, 0.115, 0.115);
+  block(0, backWall + 0.237, 0.38, 0.448);
   const heading = art(1024, 128, (c) => {
     c.fillStyle = '#16151a';
     c.fillRect(0, 0, 1024, 128);
@@ -308,11 +314,11 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
     c.lineWidth = 3;
     c.strokeRect(9, 9, 1006, 110);
   });
-  box(group, timber, 0, 2.705, -4.358, 2.344, 0.299, 0.097);
-  mesh(group, face, heading, 0, 2.705, -4.305, 2.335, 0.292);
+  box(back, timber, 0, 2.705, 0.062, 2.344, 0.299, 0.097);
+  mesh(back, face, heading, 0, 2.705, 0.115, 2.335, 0.292);
 
   // Ceramic shampoo basin with a recessed drain, mixer tap and hand shower.
-  const wash = at(1.762, -1.968, -pi / 2);
+  const wash = at(sideWall - 0.408, -2.18, -pi / 2);
   shadow(wash, 1.093, 0.805);
   box(wash, leather, 0, 0.38, -0.06, 0.586, 0.742, 0.418);
   box(wash, chrome, 0, 0.072, -0.06, 0.604, 0.054, 0.432);
@@ -340,7 +346,7 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   bar(wash, chrome, [0, 1.085, -0.275], [0, 1.085, -0.095], 0.021);
   bar(wash, chrome, [0, 1.085, -0.095], [0, 1.045, -0.095], 0.021);
   for (const s of [-1, 1]) cyl(wash, chrome, s * 0.12, 0.951, -0.258, 0.037, 0.068);
-  block(1.762, -1.968, 0.748, 0.816);
+  block(wash.position.x, wash.position.z, 0.748, 0.816);
   for (const h of [1.343, 1.79]) {
     box(wash, timber, 0, h, -0.289, 1.044, 0.047, 0.18);
     for (let i = 0; i < 8; i++)
@@ -348,7 +354,7 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   }
 
   // A physical colour chart for practical training and a towel station.
-  const display = at(-2.157, -2.403, pi / 2);
+  const display = at(-sideWall + 0.013, -2.55, pi / 2);
   const colors = art(512, 512, (c) => {
     c.fillStyle = '#fbf5e9';
     c.fillRect(0, 0, 512, 512);
@@ -396,6 +402,6 @@ export function createSalon(): { group: T.Group; obstacles: Barrier[] } {
   }
   for (let i = 0; i < 8; i++) bottle(display, i * 0.14 - 0.49, 0.952, 0.219, i);
   shadow(display, 1.656, 0.769, 0.394);
-  block(-1.93, -2.403, 0.45, 1.254);
+  block(display.position.x + 0.227, display.position.z, 0.45, 1.254);
   return { group, obstacles };
 }

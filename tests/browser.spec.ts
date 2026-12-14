@@ -14,7 +14,7 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   await page.getByRole('link', { name: 'Visitá nuestro local' }).click();
   await expect(page).toHaveURL(/\/visita\/$/);
   await expect(page.locator('#stick')).toBeVisible({timeout:15000});
-  await expect(page.locator('#where')).toHaveText('Secretaría');
+  await expect(page.locator('#where')).toHaveText('Pasillo');
   const simulationNote = page.locator('#simulation-note');
   await expect(simulationNote).toBeVisible();
   await expect(simulationNote).toContainText('Visita virtual en construcción');
@@ -22,6 +22,8 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   await expect(simulationNote).toContainText('El local puede verse distinto según el día y la actividad.');
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(audit.violations.map(v => v.id)).toEqual([]);
+  await page.getByRole('button',{name:'Entrar · Secretaría'}).click();
+  await expect(page.locator('#where')).toHaveText('Secretaría');
   await page.locator('.hotspot[aria-label="Cursos presenciales"]').click();
   await expect(page.locator('.choices button')).toHaveText(['Auxiliar en Farmacia']);
   await page.keyboard.press('Escape');
@@ -45,7 +47,7 @@ test('visita 3D: banners, recorrido, continuidad del asesor y preinscripción po
   }
   await page.locator('#plan-btn').click();
   const hall = await page.locator('#plan [data-room="6"]').boundingBox();
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 0; i <= 5; i++) {
     const room = await page.locator('#plan [data-room="' + i + '"]').boundingBox();
     expect(room!.x).toBeGreaterThan(hall!.x + hall!.width);
   }
@@ -74,6 +76,9 @@ test('visita móvil sin WebGL ni catálogo: se puede ver cada sala y consultar c
   });
   await page.goto('/visita/');
   await expect(page.locator('#still')).toBeVisible();
+  await expect(page.locator('#where')).toHaveText('Pasillo');
+  await expect(page.locator('#still')).toHaveAttribute('src', '/visita-3d/sala-6.webp');
+  await page.locator('#still').evaluate((img: HTMLImageElement) => img.decode());
   const simulationNote = page.locator('#simulation-note');
   await expect(simulationNote).toBeVisible();
   await expect(simulationNote).toContainText('Visita virtual en construcción');

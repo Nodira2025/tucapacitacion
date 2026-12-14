@@ -168,7 +168,7 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
     box(g, 0, 0.856, 0.372, w, 0.008, 0.005, '#956042');
     for (const s of [-1, 1]) {
       const end = (w / 2 - 0.073) * s;
-      shadow(g, s * w * 0.235, 0, 0, w * 0.55, 0.824);
+      shadow(g, s * w * 0.235, 0, 0.03, w * 0.55, 0.824);
       for (const t of [-1, 1]) box(g, end, 0.412, t * 0.285, 0.064, 0.824, 0.064, ink);
       box(g, end, 0.185, 0, 0.055, 0.055, 0.627, ink);
     }
@@ -240,8 +240,15 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
     }
   }
 
+  // Keep the fixtures flush with the inner walls of the 5 m room. The deepest
+  // wall sign extends 0.384 m behind each bench's centre.
+  const wallOffset = 0.385;
+  const backZ = -4.93 + wallOffset;
+  const sideX = 2.43 - wallOffset;
+  const sideZ = (backZ + 0.37 - 1.38) / 2;
+
   // Modular demonstration panels. The decorative loops are not wiring diagrams.
-  const back = bench(0, -4, 4.14, 0);
+  const back = bench(0, backZ, 4.14, 0);
   sign(back, 'TALLER  /  ELECTRICIDAD', 2.87);
   const display = painting(256, 112, (c) => {
     c.fillStyle = '#a3c8aa';
@@ -334,9 +341,9 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
       for (const y of [-0.028, 0.057]) cylinder(thread, 0, y, 0, 0.049, 0.01, ink);
     }
   }
-  stool(0, -3.25);
+  stool(0, backZ + 0.75);
 
-  const phones = bench(-1.75, -2.53, 2.055, pi / 2);
+  const phones = bench(-sideX, sideZ, 2.055, pi / 2);
   tools(phones, 'CELULARES');
   for (const x of [-0.49, 0.49]) {
     box(phones, x, 0.917, 0, 0.865, 0.014, 0.58, mat);
@@ -374,9 +381,9 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
     ring(lens, 0, 0, 0, 0.119, 0.021, light);
     ring(lens, 0, 0, 0.011, 0.1, 0.006, steel);
   }
-  stool(-1.104, -2.09);
+  stool(-sideX + 0.646, sideZ + 0.44);
 
-  const appliances = bench(1.75, -2.53, 2.055, -pi / 2);
+  const appliances = bench(sideX, sideZ, 2.055, -pi / 2);
   tools(appliances, 'ELECTRODOMÉSTICOS');
   const fan = frame(appliances, -0.562, 0.91, 0, 0.4);
   shadow(fan, 0, 0, 0, 0.574, 0.53);
@@ -421,6 +428,6 @@ export function createWorkshop(): { group: Group; obstacles: Barrier[] } {
   cylinder(appliances, 0, 1.022, 0.104, 0.073, 0.054, wood, true);
   cylinder(appliances, 0, 1.022, 0.157, 0.019, 0.076, ink, true);
   ring(appliances, 0.151, 0.945, 0.137, 0.05, 0.012, black).rotation.x = pi / 2;
-  stool(1.097, -2.562);
+  stool(sideX - 0.653, sideZ - 0.032);
   return { group, obstacles };
 }

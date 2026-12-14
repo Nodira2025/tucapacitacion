@@ -1,4 +1,4 @@
-import { places } from './places';
+import { places, startRoom } from './places';
 import { advisorPanel } from './chat';
 import type { startTour } from './scene';
 
@@ -15,7 +15,7 @@ const plan = document.querySelector<HTMLDialogElement>('#plan')!;
 const help = document.querySelector<HTMLDialogElement>('#help')!;
 let tour: Tour | undefined,
   current = -1,
-  requested = 0;
+  requested = startRoom;
 function dismiss() {
   hint.hidden = true;
 }
@@ -47,7 +47,7 @@ function fallback() {
   tour = undefined;
   canvas.hidden = stick.hidden = loading.hidden = true;
   still.hidden = false;
-  slide(Math.max(0, current));
+  slide(current < 0 ? requested : current);
   document.getElementById('stage')!.classList.add('gallery');
   hint.textContent = 'Vista por imágenes · Elegí una sala en el plano';
   hint.hidden = false;
@@ -55,17 +55,18 @@ function fallback() {
     'Tu navegador está mostrando vistas fijas. Elegí el ambiente en el plano o en la barra de salas y consultá los cursos con el asesor virtual.';
 }
 async function init() {
-  locate(0);
+  locate(startRoom);
   try {
     const { startTour } = await import('./scene');
-    tour = await startTour(canvas, locate, (question) => advisor.open(question));
+    tour = await startTour(canvas, locate, (question) => advisor.open(question), enter);
     canvas.addEventListener('webglcontextlost', fallback, { once: true });
     loading.hidden = true;
     stick.hidden = false;
     hint.hidden = false;
-    if (requested !== 0) tour.go(places[requested]);
+    if (requested !== startRoom) tour.go(places[requested]);
   } catch (error) {
     console.warn('Visita en modo imágenes.', error);
+    locate(requested);
     fallback();
   }
 }
@@ -82,17 +83,17 @@ for (const dialog of [plan, help]) {
     if (e.target === dialog) dialog.close();
   };
 }
-rooms.forEach(
-  (btn) =>
-    (btn.onclick = () => {
-      requested = Number(btn.dataset.room);
-      if (plan.open) plan.close();
-      if (!seller.hidden) advisor.close();
-      dismiss();
-      if (tour) tour.go(places[requested]);
-      else if (!still.hidden) slide(requested);
-    }),
-);
+function enter(index: number) {
+  requested = index;
+  if (plan.open) plan.close();
+  if (!seller.hidden) advisor.close();
+  dismiss();
+  if (tour) tour.go(places[requested]);
+  else if (!still.hidden) slide(requested);
+}
+rooms.forEach((btn) => {
+  btn.onclick = () => enter(Number(btn.dataset.room));
+});
 canvas.addEventListener('pointerdown', () => {
   if (!seller.hidden) advisor.close();
   dismiss();
